@@ -63,6 +63,9 @@ class DocumentResponse(BaseModel):
     file_type: str
     file_size: int
     category: str
+    source_authority_tier: Optional[str] = "internal_policy"
+    jurisdiction: Optional[str] = "Bangladesh"
+    language: Optional[str] = "en"
     status: str
     page_count: int
     chunk_count: int
@@ -82,6 +85,14 @@ class RequirementResponse(BaseModel):
     domain: str
     severity: str
     full_text: Optional[str] = None
+    parent_law: Optional[str] = None
+    effective_date: Optional[str] = None
+    section_ref: Optional[str] = None
+    jurisdiction: Optional[str] = None
+    title_bn: Optional[str] = None
+    description_bn: Optional[str] = None
+    is_official_translation: Optional[bool] = False
+    operational_indicators: Optional[List[str]] = []
 
     class Config:
         from_attributes = True
@@ -92,8 +103,13 @@ class RegulatorySourceResponse(BaseModel):
     code: str
     jurisdiction: str
     issuing_authority: str
+    source_authority_tier: Optional[str] = "regulation"
+    official_url: Optional[str] = None
+    language: Optional[str] = "en"
     publication_date: Optional[str] = None
     effective_date: Optional[str] = None
+    last_verified_at: Optional[str] = None
+    freshness_status: Optional[str] = "Current"
     version: str
     category: str
     description: Optional[str] = None
@@ -316,6 +332,9 @@ class GovernanceAssistantResponse(BaseModel):
     citations: List[CitationItem] = []
     uncertainty_level: str  # None, Low, Moderate, High (Insufficient Evidence)
     disclaimer: str = "JurisNova AI outputs provide regulatory intelligence and evidence-backed compliance analysis; they do not constitute formal legal counsel."
+    model_transparency: Optional[Dict[str, Any]] = None
+    translation_notice: Optional[str] = None
+    mcp_tool_used: Optional[str] = None
 
 # ----------------- Prompt Templates -----------------
 class PromptTemplateResponse(BaseModel):

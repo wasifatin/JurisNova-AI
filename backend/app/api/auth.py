@@ -20,9 +20,9 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
     if not user.is_active:
         raise HTTPException(status_code=400, detail="Inactive user account")
 
-    access_token = create_access_token(subject=user.id)
     org_id = user.memberships[0].organization_id if user.memberships else None
     org_name = user.memberships[0].organization.name if user.memberships else "Default Org"
+    access_token = create_access_token(subject=user.id, extra_claims={"org_id": org_id} if org_id else None)
 
     return {
         "access_token": access_token,
@@ -72,7 +72,7 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
     db.add(membership)
     db.commit()
 
-    access_token = create_access_token(subject=new_user.id)
+    access_token = create_access_token(subject=new_user.id, extra_claims={"org_id": org.id})
     return {
         "access_token": access_token,
         "token_type": "bearer",

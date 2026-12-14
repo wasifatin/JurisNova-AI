@@ -334,6 +334,7 @@ export default function ComplianceAnalyzePage() {
   const [currentStep, setCurrentStep] = useState<number>(0);
   const [result, setResult] = useState<any>(null);
   const [agentTrace, setAgentTrace] = useState<any[]>([]);
+  const [runMetadata, setRunMetadata] = useState<any>(null);
   const [reviewNotes, setReviewNotes] = useState<string>("");
   const [reviewSuccessMsg, setReviewSuccessMsg] = useState<string | null>(null);
 
@@ -358,12 +359,13 @@ export default function ComplianceAnalyzePage() {
 
   const agentSteps = [
     { name: "Document Intelligence Agent", desc: "Extracting internal policy clauses, page numbers & section boundaries..." },
-    { name: "Regulatory Research Agent", desc: "Searching legal obligations & statutory baselines..." },
-    { name: "Control Mapping Agent", desc: "Benchmarking controls against obligations & identifying operational gaps..." },
+    { name: "Legal & Regulatory Research Agent", desc: "Retrieving jurisdiction obligations & checking cross-jurisdiction conflicts..." },
+    { name: "Evidence Retrieval Agent (MCP)", desc: "Querying JurisNova Justice Intelligence MCP Server (`search_legal_evidence`)..." },
+    { name: "Legal Reasoning & Control Mapping Agent", desc: "Decomposing obligations & separating policy intent from operational proof..." },
     { name: "Risk Assessment Agent", desc: "Calculating quantitative Likelihood x Impact on 1-5 matrix..." },
-    { name: "Remediation Agent", desc: "Formulating corrective actions, departmental ownership & SLA deadlines..." },
-    { name: "Independent Verification Agent", desc: "Adversarially validating source citations & detecting hallucinations..." },
-    { name: "Human Review Gate", desc: "Packaging findings for authorized compliance officer sign-off..." },
+    { name: "Remediation Planning Agent", desc: "Formulating corrective actions, ownership & SLA deadlines..." },
+    { name: "Independent Verification Agent", desc: "Adversarially checking primary chunks, jurisdiction & hallucination flags..." },
+    { name: "Human Review & Authorization Gate", desc: "Packaging findings for authorized compliance officer sign-off..." },
   ];
 
   const handleRunInvestigation = async (scopeToUse?: string, sourceToUse?: string) => {
@@ -378,10 +380,10 @@ export default function ComplianceAnalyzePage() {
     // Simulate animated step transitions while workflow executes
     const stepInterval = setInterval(() => {
       setCurrentStep((prev) => {
-        if (prev < 6) return prev + 1;
+        if (prev < 7) return prev + 1;
         return prev;
       });
-    }, 450);
+    }, 400);
 
     try {
       const res = await apiFetch("/compliance/investigate", {
@@ -393,7 +395,7 @@ export default function ComplianceAnalyzePage() {
       });
 
       clearInterval(stepInterval);
-      setCurrentStep(6);
+      setCurrentStep(7);
       setResult(res);
 
       // Fetch the execution trace from agent run
@@ -401,6 +403,7 @@ export default function ComplianceAnalyzePage() {
         try {
           const runDetails = await apiFetch(`/agents/runs/${res.agent_execution_id}`);
           setAgentTrace(runDetails.messages || []);
+          setRunMetadata(runDetails.output_data || null);
         } catch (e) {
           console.error("Could not fetch trace:", e);
         }
@@ -414,7 +417,7 @@ export default function ComplianceAnalyzePage() {
     // Complete the multi-agent workflow sequence gracefully
     await new Promise((r) => setTimeout(r, 1200));
     clearInterval(stepInterval);
-    setCurrentStep(6);
+    setCurrentStep(7);
 
     const synthesized = synthesizeMultiAgentInvestigation(finalScope, finalSource);
     setResult(synthesized);
@@ -573,7 +576,7 @@ export default function ComplianceAnalyzePage() {
                 Multi-Agent Orchestration Pipeline
               </span>
               <span className="text-xs text-[var(--text-secondary)] font-mono">
-                Step {currentStep + 1} of 7
+                Step {currentStep + 1} of 8
               </span>
             </div>
 
@@ -657,6 +660,22 @@ export default function ComplianceAnalyzePage() {
               <p className="text-xs text-[var(--text-primary)] leading-relaxed bg-[var(--bg-elevated)] p-4 rounded-xl border border-[var(--border-color)]">
                 {result.assessment_summary}
               </p>
+
+              {/* Model Transparency & Legal Disclaimer */}
+              <div className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
+                <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[11px] space-y-1">
+                  <div className="font-bold text-brand-mint uppercase font-mono">Model & MCP Transparency</div>
+                  <div className="text-[var(--text-secondary)]">
+                    Provider: <span className="text-[var(--text-primary)] font-mono">{runMetadata?.model_transparency?.provider || "local_deterministic"}</span>{" "}
+                    &bull; Mode: <span className="text-[var(--text-primary)] font-mono">{runMetadata?.model_transparency?.inference_mode || "deterministic_fallback"}</span>{" "}
+                    &bull; MCP Calls: <span className="text-[var(--text-primary)] font-mono">{runMetadata?.mcp_invocations?.length ?? 0}</span>
+                  </div>
+                </div>
+                <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/25 text-[11px] text-amber-200">
+                  <span className="font-bold">Legal Decision-Support Notice: </span>
+                  Outputs provide evidence-grounded regulatory intelligence and do not constitute formal legal advice or autonomous compliance certification.
+                </div>
+              </div>
             </div>
 
             {/* Findings & Evidence Grid */}
@@ -718,11 +737,11 @@ export default function ComplianceAnalyzePage() {
 
                     {/* Primary Evidence Box */}
                     {finding.evidence_items && finding.evidence_items.length > 0 && (
-                      <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
-                        <div className="flex items-center justify-between mb-1.5">
+                      <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-[10px] font-bold text-brand-mint font-mono flex items-center gap-1.5">
                             <FileText className="w-3.5 h-3.5" />
-                            Primary Document Citation (Page {finding.evidence_items[0].page_number})
+                            {finding.evidence_items[0].document_name || "Primary Policy Source"} &bull; {finding.evidence_items[0].section_title || "Section"} (Page {finding.evidence_items[0].page_number})
                           </span>
                           <span className="text-[10px] text-emerald-400 bg-emerald-950/40 px-2 py-0.5 rounded-full border border-emerald-500/20">
                             {finding.verification_status}: {Math.round(finding.confidence * 100)}% Confidence
@@ -731,6 +750,11 @@ export default function ComplianceAnalyzePage() {
                         <p className="text-xs italic font-serif text-[var(--text-secondary)] border-l-2 border-brand-bright pl-2.5">
                           &quot;{finding.evidence_items[0].excerpt}&quot;
                         </p>
+                        {finding.verification_notes && (
+                          <p className="text-[10px] font-mono text-[var(--text-secondary)]">
+                            Verifier Note: {finding.verification_notes}
+                          </p>
+                        )}
                       </div>
                     )}
 

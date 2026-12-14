@@ -19,8 +19,15 @@ backend/**/__pycache__/
 .pytest_cache/
 venv/
 .venv/
+backend/.venv/
 env/
 *.egg-info/
+
+# Runtime SQLite Databases & Uploaded Files
+*.db
+*.db-journal
+backend/uploads/
+uploads/
 
 # Environment variables
 .env

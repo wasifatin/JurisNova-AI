@@ -1,17 +1,19 @@
 import uuid
 from datetime import datetime, timezone
-from typing import Optional, List, Dict, Any
 from sqlalchemy import (
-    Column, String, Text, Integer, Float, Boolean, DateTime, ForeignKey, Enum as SQLEnum, JSON
+    Column, String, Text, Integer, Float, Boolean, DateTime, ForeignKey, JSON
 )
 from sqlalchemy.orm import relationship
 from app.core.database import Base
 
+
 def generate_uuid() -> str:
     return str(uuid.uuid4())
 
+
 def utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
 
 # -------------------------------------------------------------
 # 1. Organization & User Management (Multi-Tenant RBAC)
@@ -48,7 +50,7 @@ class User(Base):
     email = Column(String(255), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
     full_name = Column(String(255), nullable=False)
-    system_role = Column(String(50), default="Viewer")  # Super Administrator, Organization Administrator, etc.
+    system_role = Column(String(50), default="Viewer")
     is_active = Column(Boolean, default=True)
     avatar_url = Column(String(500), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
@@ -64,8 +66,7 @@ class OrganizationMember(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
-    role = Column(String(50), default="Viewer", nullable=False)  
-    # Super Administrator, Organization Administrator, Compliance Officer, Risk Analyst, Auditor, Viewer
+    role = Column(String(50), default="Viewer", nullable=False)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
     user = relationship("User", back_populates="memberships")
@@ -83,14 +84,18 @@ class Document(Base):
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String(255), nullable=False)
     file_name = Column(String(255), nullable=False)
-    file_type = Column(String(50), nullable=False)  # pdf, docx, txt
+    file_type = Column(String(50), nullable=False)
     file_size = Column(Integer, default=0)
     file_path = Column(String(500), nullable=False)
-    category = Column(String(100), default="Internal Policy")  # Internal Policy, Procedure, Audit Evidence, Architecture
-    status = Column(String(50), default="uploaded")  # uploaded, extracting, chunking, indexed, failed
+    category = Column(String(100), default="Internal Policy")
+    source_authority_tier = Column(String(64), default="internal_policy")
+    jurisdiction = Column(String(100), default="Bangladesh")
+    language = Column(String(20), default="en")
+    effective_date = Column(String(50), nullable=True)
+    status = Column(String(50), default="uploaded")
     page_count = Column(Integer, default=1)
     chunk_count = Column(Integer, default=0)
-    doc_metadata = Column(JSON, default=dict)  # extracted author, doc_version, classification, integrity_hash
+    doc_metadata = Column(JSON, default=dict)
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
@@ -123,14 +128,14 @@ class DocumentChunk(Base):
     page_number = Column(Integer, default=1)
     section_title = Column(String(255), nullable=True)
     token_count = Column(Integer, default=0)
-    embedding = Column(JSON, nullable=True)  # Vector representation (float array serialized as JSON for cross-platform compatibility)
+    embedding = Column(JSON, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
     document = relationship("Document", back_populates="chunks")
 
 
 # -------------------------------------------------------------
-# 3. Regulatory Knowledge Hub & Requirements
+# 3. Regulatory Knowledge Hub & Justice Knowledge Layer
 # -------------------------------------------------------------
 
 class RegulatorySource(Base):
@@ -139,15 +144,20 @@ class RegulatorySource(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
     title = Column(String(255), nullable=False)
-    code = Column(String(50), nullable=False)  # e.g., BB-ICT-2023, GDPR-2016, ISO27001-2022
-    jurisdiction = Column(String(100), default="Bangladesh")  # Bangladesh, European Union, Global
+    code = Column(String(50), nullable=False)
+    jurisdiction = Column(String(100), default="Bangladesh")
     issuing_authority = Column(String(255), default="Bangladesh Bank")
+    source_authority_tier = Column(String(64), default="regulation")
+    official_url = Column(String(500), nullable=True)
+    language = Column(String(20), default="en")
     publication_date = Column(String(50), nullable=True)
     effective_date = Column(String(50), nullable=True)
+    last_verified_at = Column(String(50), nullable=True)
+    freshness_status = Column(String(50), default="Current")
     version = Column(String(50), default="1.0")
     category = Column(String(100), default="Cybersecurity & Data Privacy")
     description = Column(Text, nullable=True)
-    is_synthetic = Column(Boolean, default=False)  # Clearly mark synthetic/demonstration vs official
+    is_synthetic = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
     organization = relationship("Organization", back_populates="regulatory_sources")
@@ -159,17 +169,42 @@ class Requirement(Base):
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     source_id = Column(String(36), ForeignKey("regulatory_sources.id", ondelete="CASCADE"), nullable=False, index=True)
-    req_code = Column(String(50), nullable=False, index=True)  # e.g., BB-ICT-3.2, GDPR-Art17
+    req_code = Column(String(50), nullable=False, index=True)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
-    domain = Column(String(100), default="Access Control")  # Access Control, Data Retention, Encryption, Incident Response
-    severity = Column(String(50), default="High")  # Critical, High, Medium, Low
+    domain = Column(String(100), default="Access Control")
+    severity = Column(String(50), default="High")
     full_text = Column(Text, nullable=True)
+    parent_law = Column(String(255), nullable=True)
+    effective_date = Column(String(50), nullable=True)
+    section_ref = Column(String(120), nullable=True)
+    jurisdiction = Column(String(100), default="Bangladesh")
+    title_bn = Column(String(255), nullable=True)
+    description_bn = Column(Text, nullable=True)
+    is_official_translation = Column(Boolean, default=False)
+    operational_indicators = Column(JSON, default=list)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
     source = relationship("RegulatorySource", back_populates="requirements")
     mappings = relationship("ControlMapping", back_populates="requirement", cascade="all, delete-orphan")
     findings = relationship("ComplianceFinding", back_populates="requirement")
+
+
+class JurisdictionConflict(Base):
+    __tablename__ = "jurisdiction_conflicts"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    conflict_code = Column(String(64), unique=True, nullable=False, index=True)
+    title = Column(String(255), nullable=False)
+    jurisdiction_a = Column(String(100), nullable=False)
+    req_code_a = Column(String(64), nullable=False)
+    jurisdiction_b = Column(String(100), nullable=False)
+    req_code_b = Column(String(64), nullable=False)
+    conflict_summary = Column(Text, nullable=False)
+    legal_resolution_note = Column(Text, nullable=False)
+    requires_human_counsel = Column(Boolean, default=True)
+    severity = Column(String(50), default="High")
+    created_at = Column(DateTime(timezone=True), default=utc_now)
 
 
 # -------------------------------------------------------------
@@ -181,11 +216,11 @@ class Control(Base):
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
-    control_code = Column(String(50), nullable=False)  # e.g., SEC-AC-01
+    control_code = Column(String(50), nullable=False)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
     category = Column(String(100), default="Security Operations")
-    implementation_status = Column(String(50), default="Implemented")  # Implemented, Partially Implemented, Missing, Not Verifiable
+    implementation_status = Column(String(50), default="Implemented")
     owner = Column(String(100), default="CISO Office")
     policy_reference = Column(String(255), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
@@ -202,7 +237,7 @@ class ControlMapping(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     requirement_id = Column(String(36), ForeignKey("requirements.id", ondelete="CASCADE"), nullable=False)
     control_id = Column(String(36), ForeignKey("controls.id", ondelete="CASCADE"), nullable=False)
-    alignment_score = Column(Float, default=1.0)  # 0.0 to 1.0
+    alignment_score = Column(Float, default=1.0)
     mapping_notes = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
@@ -221,7 +256,7 @@ class ComplianceAssessment(Base):
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
     title = Column(String(255), nullable=False)
     scope_jurisdiction = Column(String(100), default="Bangladesh Bank ICT Guidelines")
-    status = Column(String(50), default="in_review")  # completed, in_review, draft, rejected
+    status = Column(String(50), default="in_review")
     overall_score = Column(Float, default=78.5)
     total_requirements = Column(Integer, default=0)
     compliant_count = Column(Integer, default=0)
@@ -246,16 +281,15 @@ class ComplianceFinding(Base):
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False)
     requirement_id = Column(String(36), ForeignKey("requirements.id", ondelete="SET NULL"), nullable=True)
     control_id = Column(String(36), ForeignKey("controls.id", ondelete="SET NULL"), nullable=True)
-    
-    # Classification: Implemented, Partially Implemented, Missing, Not Verifiable
+
     status = Column(String(50), default="Partially Implemented", nullable=False)
-    confidence = Column(Float, default=0.85)  # 0.0 - 1.0
-    impact = Column(String(50), default="High")  # Critical, High, Medium, Low
+    confidence = Column(Float, default=0.85)
+    impact = Column(String(50), default="High")
     explanation = Column(Text, nullable=False)
     recommended_action = Column(Text, nullable=False)
-    verification_status = Column(String(50), default="Verified")  # Verified, Flagged, Needs Clarification
+    verification_status = Column(String(50), default="Verified")
     verification_notes = Column(Text, nullable=True)
-    human_review_status = Column(String(50), default="Pending")  # Pending, Approved, Rejected, Overridden
+    human_review_status = Column(String(50), default="Pending")
     human_reviewer = Column(String(100), nullable=True)
     human_review_notes = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
@@ -297,15 +331,14 @@ class RiskAssessment(Base):
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
     finding_id = Column(String(36), ForeignKey("compliance_findings.id", ondelete="SET NULL"), nullable=True)
     title = Column(String(255), nullable=False)
-    category = Column(String(100), default="Operational Compliance")  # Regulatory, Operational, Security, Financial, Reputational
-    likelihood = Column(Integer, default=3)  # 1 to 5
-    impact = Column(Integer, default=4)      # 1 to 5
-    risk_score = Column(Integer, default=12) # likelihood * impact (1 to 25)
-    # Severity formula: 1-4: Low, 5-9: Moderate, 10-16: High, 17-25: Critical
+    category = Column(String(100), default="Operational Compliance")
+    likelihood = Column(Integer, default=3)
+    impact = Column(Integer, default=4)
+    risk_score = Column(Integer, default=12)
     severity = Column(String(50), default="High")
-    rationale = Column(Text, nullable=False)  # Transparent AI reasoning behind the score
+    rationale = Column(Text, nullable=False)
     owner = Column(String(100), default="Risk Committee")
-    status = Column(String(50), default="Identified")  # Identified, Mitigating, Accepted, Remediated
+    status = Column(String(50), default="Identified")
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
 
@@ -325,14 +358,13 @@ class RemediationTask(Base):
     finding_id = Column(String(36), ForeignKey("compliance_findings.id", ondelete="SET NULL"), nullable=True)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
-    priority = Column(String(50), default="High")  # Critical, High, Medium, Low
+    priority = Column(String(50), default="High")
     due_date = Column(String(50), nullable=True)
-    # Workflow: Identified Gap -> Proposed Action -> Human Review -> Approved -> Assigned -> In Progress -> Completed -> Verified
     status = Column(String(50), default="Proposed Action")
     assigned_to = Column(String(100), default="IT Infrastructure Team")
     suggested_owner = Column(String(100), default="Lead Compliance Officer")
     completion_evidence = Column(Text, nullable=True)
-    approval_status = Column(String(50), default="Pending Review")  # Pending Review, Approved, Rejected
+    approval_status = Column(String(50), default="Pending Review")
     approved_by = Column(String(100), nullable=True)
     approved_at = Column(DateTime(timezone=True), nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
@@ -352,7 +384,7 @@ class AgentRun(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
     workflow_name = Column(String(100), default="Compliance Investigation Workflow")
-    status = Column(String(50), default="running")  # running, completed, flagged_verification, failed
+    status = Column(String(50), default="running")
     input_params = Column(JSON, default=dict)
     output_data = Column(JSON, default=dict)
     verification_score = Column(Float, default=1.0)
@@ -371,9 +403,8 @@ class AgentMessage(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     run_id = Column(String(36), ForeignKey("agent_runs.id", ondelete="CASCADE"), nullable=False, index=True)
     agent_name = Column(String(100), nullable=False)
-    # Document Intelligence, Regulatory Research, Control Mapping, Risk Assessment, Remediation Planning, Independent Verification, Human Review
     step_order = Column(Integer, default=1)
-    message_type = Column(String(50), default="thought")  # thought, action, observation, output, verification_flag
+    message_type = Column(String(50), default="thought")
     content = Column(Text, nullable=False)
     metadata_json = Column(JSON, default=dict)
     timestamp = Column(DateTime(timezone=True), default=utc_now)
@@ -391,11 +422,11 @@ class PromptTemplate(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     name = Column(String(100), nullable=False)
     version = Column(String(20), default="1.0.0")
-    category = Column(String(50), default="Verification")  # Document Extraction, Mapping, Risk, Remediation, Verification
+    category = Column(String(50), default="Verification")
     template_text = Column(Text, nullable=False)
     input_variables = Column(JSON, default=list)
     description = Column(Text, nullable=True)
-    defense_rules = Column(Text, nullable=True)  # Prompt injection defense rules
+    defense_rules = Column(Text, nullable=True)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
@@ -412,7 +443,7 @@ class AuditLog(Base):
     organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
     user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
     user_email = Column(String(255), nullable=True)
-    action = Column(String(100), nullable=False)  # INVESTIGATION_EXECUTED, FINDING_APPROVED, REMEDIATION_ASSIGNED, DOCUMENT_UPLOADED, etc.
+    action = Column(String(100), nullable=False)
     resource_type = Column(String(100), nullable=False)
     resource_id = Column(String(100), nullable=True)
     details = Column(JSON, default=dict)
@@ -438,4 +469,77 @@ class EvaluationRun(Base):
     pass_rate = Column(Float, default=95.0)
     results_json = Column(JSON, default=dict)
     methodology = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+
+# -------------------------------------------------------------
+# 11. Justice Knowledge Graph (Provenance-Preserving)
+# -------------------------------------------------------------
+
+class KGNode(Base):
+    __tablename__ = "kg_nodes"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
+    node_type = Column(String(64), nullable=False, index=True)
+    # Regulation, Provision, Obligation, Organization, Policy, Evidence, Finding, Risk, Remediation
+    label = Column(String(255), nullable=False)
+    label_bn = Column(String(255), nullable=True)
+    jurisdiction = Column(String(100), nullable=True)
+    authority_tier = Column(String(64), nullable=True)
+    provenance = Column(String(32), default="verified", nullable=False)  # verified | ai_inferred
+    source_ref = Column(String(255), nullable=True)
+    metadata_json = Column(JSON, default=dict)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+
+class KGEdge(Base):
+    __tablename__ = "kg_edges"
+
+    id = Column(String(64), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=True, index=True)
+    source_node_id = Column(String(64), ForeignKey("kg_nodes.id", ondelete="CASCADE"), nullable=False, index=True)
+    target_node_id = Column(String(64), ForeignKey("kg_nodes.id", ondelete="CASCADE"), nullable=False, index=True)
+    relation_type = Column(String(64), nullable=False, index=True)
+    provenance = Column(String(32), default="verified", nullable=False)  # verified | ai_inferred
+    confidence = Column(Float, default=1.0)
+    evidence_ref = Column(String(255), nullable=True)
+    metadata_json = Column(JSON, default=dict)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+
+# -------------------------------------------------------------
+# 12. MCP Ecosystem Keys & Invocation Audit Logs
+# -------------------------------------------------------------
+
+class MCPApiKey(Base):
+    __tablename__ = "mcp_api_keys"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), ForeignKey("organizations.id", ondelete="CASCADE"), nullable=False, index=True)
+    created_by_user_id = Column(String(36), ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    name = Column(String(120), nullable=False)
+    key_prefix = Column(String(32), nullable=False)
+    key_hash = Column(String(64), unique=True, nullable=False, index=True)
+    role = Column(String(50), default="Compliance Officer")
+    scopes = Column(JSON, default=list)  # ["mcp:read", "mcp:analyze", "mcp:evaluate"]
+    is_active = Column(Boolean, default=True)
+    last_used_at = Column(DateTime(timezone=True), nullable=True)
+    created_at = Column(DateTime(timezone=True), default=utc_now)
+
+
+class MCPInvocationLog(Base):
+    __tablename__ = "mcp_invocation_logs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    organization_id = Column(String(36), nullable=True, index=True)
+    client_id = Column(String(120), nullable=False)
+    actor_subject = Column(String(255), nullable=True)
+    transport = Column(String(50), default="streamable-http")
+    operation_type = Column(String(32), nullable=False)  # tool | resource | prompt
+    target_name = Column(String(200), nullable=False)
+    status = Column(String(32), default="success")  # success | error | denied | rate_limited
+    latency_ms = Column(Integer, default=0)
+    request_summary = Column(JSON, default=dict)
+    error_message = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)

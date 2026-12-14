@@ -513,6 +513,37 @@ export default function AssistantPage() {
                           </p>
                         </div>
                       )}
+
+                      {msg.data?.citations && msg.data.citations.length > 0 && (
+                        <div className="space-y-1.5">
+                          <span className="text-[10px] font-bold text-brand-mint uppercase font-mono">
+                            Verified Evidence Citations ({msg.data.citations.length})
+                          </span>
+                          <div className="grid grid-cols-1 gap-1.5">
+                            {msg.data.citations.map((c: any, cIdx: number) => (
+                              <div key={cIdx} className="p-2.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[11px]">
+                                <div className="flex items-center justify-between font-mono text-[10px] text-brand-bright mb-0.5">
+                                  <span>{c.document_name} ({c.section || "Section"}, p.{c.page_number})</span>
+                                  <span>{c.source_type} &bull; {Math.round((c.confidence || 0) * 100)}%</span>
+                                </div>
+                                <p className="text-[var(--text-secondary)] italic">&ldquo;{c.excerpt}&rdquo;</p>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {msg.data && (
+                        <div className="pt-2 border-t border-[var(--border-color)] flex flex-wrap items-center justify-between gap-2 text-[10px] text-[var(--text-secondary)] font-mono">
+                          <span>
+                            Uncertainty: {msg.data.uncertainty_level || "Moderate"} &bull; Mode: {msg.data.model_transparency?.inference_mode || "deterministic_fallback"}
+                            {msg.data.mcp_tool_used ? ` • MCP: ${msg.data.mcp_tool_used}` : ""}
+                          </span>
+                          {msg.data.translation_notice && (
+                            <span className="text-amber-300">{msg.data.translation_notice}</span>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

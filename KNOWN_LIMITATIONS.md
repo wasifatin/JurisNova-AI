@@ -1,34 +1,19 @@
-# Known Limitations & Engineering Roadmap
-## JurisNova AI — Honest Engineering Transparency
+# Known Limitations & Engineering Transparency
+## JurisNova AI — Honest Engineering Boundaries
 
 ---
 
-## 1. Known Technical Limitations
+## 1. Current Technical & Operational Limitations
 
-In accordance with Section 14 and Section 15 of the GovernanceIQ specification, this document honestly records the operational boundaries and known technical limitations of the current JurisNova AI prototype.
-
-### 1.1 Non-Searchable Scanned Image PDFs
-* **Current State:** The `DocumentProcessor` uses `PyMuPDF` (`fitz`) and `python-docx` for native text extraction. It processes standard digital PDFs, Word documents, and text files.
-* **Limitation:** PDFs consisting purely of scanned raster images without an embedded OCR text layer will return empty or minimal text.
-* **Roadmap Solution:** Integration of an asynchronous Tesseract OCR / Google Cloud Vision OCR pre-processing worker for rasterized legacy documents.
-
-### 1.2 Multi-Jurisdiction Legal Conflicts
-* **Current State:** The system benchmarks policies against configured regulatory standards (e.g., Bangladesh Bank ICT Guidelines vs. EU GDPR).
-* **Limitation:** Where two jurisdictions impose directly contradictory rules (e.g., Bangladesh Bank mandatory 6-year AML audit log retention vs. GDPR Article 17 Right to Immediate Erasure), the system flags the contradiction as a partial gap and defers to human compliance officers. The AI does not unilaterally arbitrate complex statutory preemption.
-* **Design Rationale:** In legal systems, statutory hierarchy and conflict-of-laws doctrines require human legal determination.
-
-### 1.3 Offline Demo Mode Heuristics
-* **Current State:** When cloud LLM keys (`GEMINI_API_KEY` / `OPENAI_API_KEY`) are not provided, the platform operates in full **Demo Mode** using high-fidelity local 384-dimensional semantic hashing vectors and rule-based LangGraph agent heuristics.
-* **Transparency:** As mandated by the competition rules, the system explicitly flags offline demo mode in API health checks (`/health`) and UI badges.
-
-### 1.4 Non-Provision of Formal Legal Counsel
-* **Limitation:** JurisNova AI provides evidence-first regulatory intelligence, automated control benchmarking, and decision-support analytics. Outputs do **NOT** constitute formal legal advice or licensed bar opinions.
-* **Safeguard:** All reports and assistant interfaces display an explicit legal disclaimer.
-
----
-
-## 2. Engineering Roadmap (Post-Congress 2026)
-
-1. **Enterprise Connectors:** Automated sync connectors for AWS CloudTrail, Microsoft Purview, and Jira Service Management.
-2. **Dynamic Regulatory Feed Scrapers:** Real-time webhooks monitoring Bangladesh Bank circular publications and gazettes.
-3. **Multi-Model Ensembles:** Parallel cross-validation combining Gemini 1.5 Pro and Claude 3.5 Sonnet for high-stakes compliance filings.
+1. **Scanned Image-Only PDFs (No OCR):**
+   `DocumentProcessor` uses `PyMuPDF` (`pymupdf`) and `python-docx` for native text extraction. Purely rasterized scanned PDFs without an embedded text layer yield minimal or empty text until an OCR pipeline (e.g., Tesseract or Cloud Vision) is added.
+2. **Offline Deterministic Mode vs. Live LLM Inference:**
+   When `DEMO_MODE=True` or external LLM API keys (`GEMINI_API_KEY`, `OPENAI_API_KEY`) are not configured, JurisNova operates in `deterministic_fallback` mode using 384-dimensional sub-word semantic hashing, BM25-weighted keyword scoring, and rule-based legal decomposition. Token usage is honestly reported as `0` in this mode, and `/health` + UI badges explicitly display `deterministic_fallback`.
+3. **Static Policy Proof vs. Runtime Telemetry:**
+   The compliance engine evaluates ingested policies and procedures. A policy stating an engineering control (e.g., MFA or WORM) is distinguished from operational indicators in text, but full runtime verification still requires live infrastructure log sampling (SIEM/CloudTrail connectors are planned post-competition).
+4. **Cross-Jurisdiction Legal Conflicts & Unofficial Translations:**
+   Where jurisdictions conflict (e.g., Bangladesh Bank 6-year log retention vs. GDPR Article 17 erasure), JurisNova flags the conflict and defers to qualified human legal counsel. All বাংলা translations of regulatory provisions are currently marked `is_official_translation=False` ("Unofficial translation; original English/statutory text remains authoritative").
+5. **Synthetic Public-Sector Governance Dataset & Pre-Commercial Status:**
+   The Dhaka City Services Authority Governance Twin uses synthetic demonstration data (`1,500` complaints, `20` projects, `15` procurements). All business pricing and market assumptions in `BUSINESS_MODEL.md` are planning assumptions, not realized customers or revenue.
+6. **Non-Provision of Formal Legal Advice:**
+   JurisNova AI provides evidence-first legal information and compliance decision support only. It never issues binding legal determinations, guilt verdicts, or autonomous compliance certifications.

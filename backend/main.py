@@ -1,12 +1,16 @@
 import os
+from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
-from app.core.database import engine, Base
+from app.core.database import engine, Base, ensure_schema_columns
 from app.db.seed import seed_database
 from app.db.governance_seed import seed_governance_data
+from app.db.knowledge_seed import seed_justice_knowledge_layer
+from app.services.llm_provider import LLMProviderService
+from app.mcp.server import create_mcp_http_app
 
 # Routers
 from app.api.auth import router as auth_router
@@ -23,18 +27,62 @@ from app.api.prompts import router as prompts_router
 from app.api.evaluations import router as evaluations_router
 from app.api.organizations import router as org_router
 from app.api.governance import router as governance_router
+from app.api.mcp_explorer import router as mcp_explorer_router
+from app.api.knowledge_graph import router as kg_router
+
+
+class DynamicMCPASGIApp:
+    """ASGI wrapper allowing fresh StreamableHTTPSessionManager creation per app lifespan."""
+
+    def __init__(self):
+        self.inner_app = None
+
+    async def __call__(self, scope, receive, send):
+        if self.inner_app is None:
+            mcp_server, inner = create_mcp_http_app(enable_http_auth=True, stateless_http=False)
+            self.inner_app = inner
+        await self.inner_app(scope, receive, send)
+
+
+mcp_asgi_wrapper = DynamicMCPASGIApp()
+
+
+@asynccontextmanager
+async def lifespan(fastapi_app: FastAPI):
+    print("[*] Starting JurisNova AI Justice Intelligence Platform...")
+    Base.metadata.create_all(bind=engine)
+    ensure_schema_columns()
+    seed_database()
+    seed_governance_data()
+    seed_justice_knowledge_layer()
+
+    if settings.MCP_ENABLED:
+        mcp_server, inner_app = create_mcp_http_app(enable_http_auth=True, stateless_http=False)
+        mcp_asgi_wrapper.inner_app = inner_app
+        session_manager = getattr(mcp_server._lowlevel_server, "_session_manager", None)
+        if session_manager is not None:
+            async with session_manager.run():
+                print(f"[*] {settings.MCP_SERVER_NAME} Streamable HTTP ready at {settings.MCP_MOUNT_PATH}")
+                yield
+        else:
+            yield
+    else:
+        yield
+    print("[*] JurisNova AI shutdown complete.")
+
 
 # Initialize FastAPI App
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
     description=(
-        "JurisNova AI: Multi-Agent Governance, Risk and Compliance (GRC) Intelligence Platform. "
-        "Built for AI Builders World Congress 2026 GovernanceIQ Challenge."
+        "JurisNova AI: Evidence-First, Interoperable, Multilingual Justice Intelligence Platform "
+        "with Official MCP Server & Multi-Agent LangGraph Orchestration."
     ),
     docs_url="/docs",
     redoc_url="/redoc",
-    openapi_url=f"{settings.API_V1_STR}/openapi.json"
+    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    lifespan=lifespan,
 )
 
 # CORS Middleware
@@ -66,36 +114,46 @@ app.include_router(prompts_router, prefix=api_v1)
 app.include_router(evaluations_router, prefix=api_v1)
 app.include_router(org_router, prefix=api_v1)
 app.include_router(governance_router, prefix=api_v1)
+app.include_router(mcp_explorer_router, prefix=api_v1)
+app.include_router(kg_router, prefix=api_v1)
 
-@app.on_event("startup")
-def on_startup():
-    print("[*] Starting JurisNova AI Platform...")
-    Base.metadata.create_all(bind=engine)
-    seed_database()
-    seed_governance_data()
-    print("[*] Backend startup sequence complete. Ready for requests.")
 
 @app.get("/health")
 def health_check():
+    runtime = LLMProviderService.get_active_runtime_info()
     return {
         "status": "healthy",
         "service": "JurisNova AI Engine",
         "version": settings.VERSION,
         "demo_mode": settings.DEMO_MODE,
-        "environment": settings.ENVIRONMENT
+        "environment": settings.ENVIRONMENT,
+        "llm_runtime": runtime,
+        "mcp_server": {
+            "enabled": settings.MCP_ENABLED,
+            "name": settings.MCP_SERVER_NAME,
+            "transport": "streamable-http",
+            "endpoint": settings.MCP_MOUNT_PATH,
+        },
     }
+
 
 @app.get("/")
 def root():
     return {
         "project": "JurisNova AI",
-        "tagline": "Governance Intelligence. Compliance Clarity. Trusted Decisions.",
+        "tagline": "Evidence-First Justice Intelligence. Interoperable. Verifiable.",
         "category": "Legal, Compliance & Trust Technologies",
-        "event": "AI Builders World Congress 2026",
-        "challenge": "GovernanceIQ",
+        "event": "International AI Builders Congress 2026 (Cloud Camp BD)",
         "api_docs": "/docs",
-        "health": "/health"
+        "health": "/health",
+        "mcp_endpoint": settings.MCP_MOUNT_PATH,
     }
+
+
+# Mount MCP Streamable HTTP Starlette app at root AFTER FastAPI routes
+if settings.MCP_ENABLED:
+    app.mount("/", mcp_asgi_wrapper)
+
 
 if __name__ == "__main__":
     import uvicorn

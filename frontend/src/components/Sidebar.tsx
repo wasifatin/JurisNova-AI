@@ -25,6 +25,8 @@ import {
   Wallet,
   ClipboardCheck,
   FileSpreadsheet,
+  PlugZap,
+  GitFork,
   X
 } from "lucide-react";
 
@@ -69,6 +71,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
       items: [
         { title: t("nav.documents"), href: "/documents", icon: FileText },
         { title: t("nav.regulatory"), href: "/regulatory", icon: BookOpen },
+        { title: t("nav.knowledge_graph"), href: "/knowledge-graph", icon: GitFork },
         { title: t("nav.findings"), href: "/compliance/findings", icon: CheckCircle2 },
       ],
     },
@@ -84,6 +87,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
       items: [
         { title: t("nav.assistant"), href: "/assistant", icon: Sparkles },
         { title: t("nav.agents"), href: "/agents", icon: Bot },
+        { title: t("nav.mcp"), href: "/mcp", icon: PlugZap },
       ],
     },
     {

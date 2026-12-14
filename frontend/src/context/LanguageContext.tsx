@@ -39,6 +39,8 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.remediation": "Remediation Workflow",
     "nav.assistant": "Governance Assistant",
     "nav.agents": "Agent Activity Traces",
+    "nav.mcp": "MCP Protocol Explorer",
+    "nav.knowledge_graph": "Justice Knowledge Graph",
     "nav.audits": "Audit Trail & PDF",
     "nav.settings": "Organization Settings",
 
@@ -117,6 +119,8 @@ const translations: Record<Language, Record<string, string>> = {
     "nav.remediation": "প্রতিকার কর্মপ্রবাহ",
     "nav.assistant": "সুশাসন সহকারী",
     "nav.agents": "এজেন্ট ট্রেস হিস্ট্রি",
+    "nav.mcp": "MCP প্রোটোকল এক্সপ্লোরার",
+    "nav.knowledge_graph": "জাস্টিস নলেজ গ্রাফ",
     "nav.audits": "অডিট ট্রেইল ও পিডিএফ",
     "nav.settings": "সংস্থা সেটিংস",
 
