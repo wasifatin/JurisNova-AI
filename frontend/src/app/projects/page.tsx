@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from "react";
 import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
+import { DEFAULT_PUBLIC_PROJECTS, getFallbackProjectDetail } from "@/lib/governanceFallback";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   Layers,
@@ -22,7 +23,7 @@ import {
 
 export default function PublicProjectsPage() {
   const { language, t } = useLanguage();
-  const [projects, setProjects] = useState<any[]>([]);
+  const [projects, setProjects] = useState<any[]>(DEFAULT_PUBLIC_PROJECTS);
   const [selectedDept, setSelectedDept] = useState("ALL");
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
@@ -35,9 +36,12 @@ export default function PublicProjectsPage() {
       try {
         setLoading(true);
         const data = await apiFetch("/governance/projects");
-        setProjects(data || []);
+        if (Array.isArray(data) && data.length > 0) {
+          setProjects(data);
+        }
       } catch (err) {
-        console.error("Failed to load projects:", err);
+        console.warn("Using fallback public projects:", err);
+        setProjects(DEFAULT_PUBLIC_PROJECTS);
       } finally {
         setLoading(false);
       }
@@ -49,10 +53,14 @@ export default function PublicProjectsPage() {
     try {
       setModalLoading(true);
       const detail = await apiFetch(`/governance/projects/${prj.id}`);
-      setSelectedProjectModal(detail);
+      if (detail && detail.project) {
+        setSelectedProjectModal(detail);
+      } else {
+        setSelectedProjectModal(getFallbackProjectDetail(prj));
+      }
     } catch (err) {
-      console.error("Failed to fetch project detail:", err);
-      setSelectedProjectModal({ project: prj, milestones: [], procurements: [], budgets: [] });
+      console.warn("Using fallback project detail:", err);
+      setSelectedProjectModal(getFallbackProjectDetail(prj));
     } finally {
       setModalLoading(false);
     }
@@ -96,7 +104,7 @@ export default function PublicProjectsPage() {
           </div>
 
           <span className="text-xs font-mono font-bold text-brand-mint bg-[var(--bg-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-color)]">
-            20 Capital Projects Tracked
+            {projects.length} Capital Projects Tracked
           </span>
         </div>
 

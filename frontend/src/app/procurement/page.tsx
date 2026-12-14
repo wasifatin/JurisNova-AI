@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
+import { DEFAULT_PUBLIC_PROCUREMENTS } from "@/lib/governanceFallback";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   Scale,
@@ -22,7 +23,7 @@ import {
 
 export default function ProcurementWatchPage() {
   const { language, t } = useLanguage();
-  const [procurements, setProcurements] = useState<any[]>([]);
+  const [procurements, setProcurements] = useState<any[]>(DEFAULT_PUBLIC_PROCUREMENTS);
   const [selectedStatus, setSelectedStatus] = useState("ALL");
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
@@ -32,9 +33,12 @@ export default function ProcurementWatchPage() {
       try {
         setLoading(true);
         const data = await apiFetch("/governance/procurements");
-        setProcurements(data || []);
+        if (Array.isArray(data) && data.length > 0) {
+          setProcurements(data);
+        }
       } catch (err) {
-        console.error("Failed to load procurements:", err);
+        console.warn("Using fallback procurements:", err);
+        setProcurements(DEFAULT_PUBLIC_PROCUREMENTS);
       } finally {
         setLoading(false);
       }
@@ -84,7 +88,7 @@ export default function ProcurementWatchPage() {
           </div>
 
           <span className="text-xs font-mono font-bold text-brand-mint bg-[var(--bg-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-color)]">
-            15 Contracts Ingested
+            {procurements.length} Contracts Ingested
           </span>
         </div>
 

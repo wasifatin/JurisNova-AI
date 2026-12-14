@@ -100,7 +100,7 @@ const DEFAULT_BRIEF: BriefData = {
       priority: "High Priority",
       risk_score: 74,
       ai_confidence: 87,
-      affected_wards: ["ward-02", "ward-05", "ward-08", "ward-12"],
+      affected_wards: ["Ward 2", "Ward 5", "Ward 8", "Ward 12"],
       what_changed:
         "Citizen grievances increased by 31%, resolution time lengthened by 18%, and overall service performance declined by 14% over the past 3 months across Wards 2, 5, 8, and 12.",
       recommended_actions: [
@@ -158,7 +158,7 @@ const DEFAULT_BRIEF: BriefData = {
     {
       code: "INV-2026-001",
       title: "Cross-Departmental Review: Waste Collection Degradation & Delayed Compactor Logistics",
-      status: "UNDER_REVIEW",
+      status: "Under Review",
       department: "Waste Management Department",
       assigned_to: "Fatin Sharhad (Compliance Officer)",
       due_date: "2026-12-05T00:00:00",

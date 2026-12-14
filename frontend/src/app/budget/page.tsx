@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
+import { DEFAULT_BUDGET_DATA } from "@/lib/governanceFallback";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   Wallet,
@@ -31,7 +32,7 @@ import {
 
 export default function BudgetIntelligencePage() {
   const { language, t } = useLanguage();
-  const [budgetData, setBudgetData] = useState<any | null>(null);
+  const [budgetData, setBudgetData] = useState<any | null>(DEFAULT_BUDGET_DATA);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -39,9 +40,12 @@ export default function BudgetIntelligencePage() {
       try {
         setLoading(true);
         const data = await apiFetch("/governance/budget");
-        setBudgetData(data);
+        if (data && data.summary && Array.isArray(data.department_allocations) && data.department_allocations.length > 0) {
+          setBudgetData(data);
+        }
       } catch (err) {
-        console.error("Failed to load budget intelligence:", err);
+        console.warn("Using fallback budget intelligence:", err);
+        setBudgetData(DEFAULT_BUDGET_DATA);
       } finally {
         setLoading(false);
       }
@@ -92,7 +96,7 @@ export default function BudgetIntelligencePage() {
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
             <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Total Approved Allocation</span>
             <p className="text-3xl font-black text-[var(--text-primary)] font-mono">
-              ৳{budgetData?.summary?.total_approved_cr || 306.0} Cr
+              ৳{budgetData?.summary?.total_approved_cr ?? 335.0} Cr
             </p>
             <span className="text-[11px] text-[var(--text-secondary)]">Sanctioned FY2025-26</span>
           </div>
@@ -100,7 +104,7 @@ export default function BudgetIntelligencePage() {
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
             <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Released Budget</span>
             <p className="text-3xl font-black text-brand-mint font-mono">
-              ৳{budgetData?.summary?.total_released_cr || 238.7} Cr
+              ৳{budgetData?.summary?.total_released_cr ?? 261.3} Cr
             </p>
             <span className="text-[11px] text-[var(--text-secondary)]">78% release threshold</span>
           </div>
@@ -108,7 +112,7 @@ export default function BudgetIntelligencePage() {
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
             <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Total Disbursed / Spent</span>
             <p className="text-3xl font-black text-brand-bright font-mono">
-              ৳{budgetData?.summary?.total_spent_cr || 230.3} Cr
+              ৳{budgetData?.summary?.total_spent_cr ?? 253.0} Cr
             </p>
             <span className="text-[11px] text-[var(--text-secondary)]">Verified in audit ledger</span>
           </div>
@@ -116,7 +120,7 @@ export default function BudgetIntelligencePage() {
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
             <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Budget Utilization</span>
             <p className="text-3xl font-black text-amber-400 font-mono">
-              {budgetData?.summary?.utilization_pct || 75.3}%
+              {budgetData?.summary?.utilization_pct ?? 75.5}%
             </p>
             <span className="text-[11px] text-[var(--text-secondary)]">Overall expenditure index</span>
           </div>
@@ -134,7 +138,7 @@ export default function BudgetIntelligencePage() {
               </span>
             </div>
             <span className="text-xs font-mono font-bold text-amber-400">
-              Variance Gap: 36.0 Percentage Points
+              Variance Gap: {budgetData?.hero_variance_case?.variance_pp ?? 36.0} Percentage Points
             </span>
           </div>
 
@@ -169,26 +173,26 @@ export default function BudgetIntelligencePage() {
               <div>
                 <div className="flex items-center justify-between text-xs font-mono mb-1">
                   <span className="text-[var(--text-secondary)]">Financial Progress:</span>
-                  <strong className="text-amber-400 font-bold">75.0%</strong>
+                  <strong className="text-amber-400 font-bold">{budgetData?.hero_variance_case?.financial_progress_pct ?? 75.0}%</strong>
                 </div>
                 <div className="w-full bg-dark-bg/60 h-2.5 rounded-full overflow-hidden">
-                  <div className="bg-amber-500 h-full rounded-full" style={{ width: "75%" }} />
+                  <div className="bg-amber-500 h-full rounded-full" style={{ width: `${budgetData?.hero_variance_case?.financial_progress_pct ?? 75}%` }} />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between text-xs font-mono mb-1">
                   <span className="text-[var(--text-secondary)]">Physical Progress:</span>
-                  <strong className="text-brand-bright font-bold">39.0%</strong>
+                  <strong className="text-brand-bright font-bold">{budgetData?.hero_variance_case?.physical_progress_pct ?? 39.0}%</strong>
                 </div>
                 <div className="w-full bg-dark-bg/60 h-2.5 rounded-full overflow-hidden">
-                  <div className="bg-brand-emerald h-full rounded-full" style={{ width: "39%" }} />
+                  <div className="bg-brand-emerald h-full rounded-full" style={{ width: `${budgetData?.hero_variance_case?.physical_progress_pct ?? 39}%` }} />
                 </div>
               </div>
 
               <div className="pt-2 border-t border-[var(--border-color)] text-[11px] font-mono text-[var(--text-secondary)] flex items-center justify-between">
-                <span>Budget: ৳28.0 Cr</span>
-                <span>Disbursed: ৳21.0 Cr</span>
+                <span>Budget: ৳{budgetData?.hero_variance_case?.approved_cr ?? 28.0} Cr</span>
+                <span>Disbursed: ৳{budgetData?.hero_variance_case?.spent_cr ?? 21.0} Cr</span>
               </div>
             </div>
           </div>

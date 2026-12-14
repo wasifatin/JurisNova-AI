@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
+import { DEFAULT_TWIN_WARDS, getFallbackWardSnapshot } from "@/lib/governanceFallback";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   MapPin,
@@ -26,9 +27,9 @@ import {
 
 export default function GovernanceTwinPage() {
   const { language, t } = useLanguage();
-  const [wards, setWards] = useState<any[]>([]);
+  const [wards, setWards] = useState<any[]>(DEFAULT_TWIN_WARDS);
   const [selectedWardId, setSelectedWardId] = useState<string>("ward-12"); // Default to hero Ward 12
-  const [wardSnapshot, setWardSnapshot] = useState<any | null>(null);
+  const [wardSnapshot, setWardSnapshot] = useState<any | null>(() => getFallbackWardSnapshot("ward-12"));
   const [activeLayer, setActiveLayer] = useState<string>("signals"); // complaints, performance, projects, procurement, signals
   const [loading, setLoading] = useState<boolean>(true);
 
@@ -37,9 +38,12 @@ export default function GovernanceTwinPage() {
       try {
         setLoading(true);
         const data = await apiFetch("/governance/twin/wards");
-        setWards(data || []);
+        if (Array.isArray(data) && data.length > 0) {
+          setWards(data);
+        }
       } catch (err) {
-        console.error("Failed to load twin wards:", err);
+        console.warn("Using fallback twin wards:", err);
+        setWards(DEFAULT_TWIN_WARDS);
       } finally {
         setLoading(false);
       }
@@ -52,15 +56,20 @@ export default function GovernanceTwinPage() {
     const loadSnapshot = async () => {
       try {
         const snap = await apiFetch(`/governance/twin/wards/${selectedWardId}`);
-        setWardSnapshot(snap);
+        if (snap && snap.ward) {
+          setWardSnapshot(snap);
+        } else {
+          setWardSnapshot(getFallbackWardSnapshot(selectedWardId));
+        }
       } catch (err) {
-        console.error("Failed to load snapshot for ward:", selectedWardId, err);
+        console.warn("Using fallback snapshot for ward:", selectedWardId, err);
+        setWardSnapshot(getFallbackWardSnapshot(selectedWardId));
       }
     };
     loadSnapshot();
   }, [selectedWardId]);
 
-  const selectedWard = wards.find((w) => w.id === selectedWardId) || wards[11];
+  const selectedWard = wards.find((w) => w.id === selectedWardId) || wards[11] || DEFAULT_TWIN_WARDS[11];
 
   const getWardColor = (w: any) => {
     if (activeLayer === "signals") {
@@ -79,8 +88,14 @@ export default function GovernanceTwinPage() {
       return "fill-emerald-500/20 stroke-brand-bright";
     }
     if (activeLayer === "projects") {
-      if (w.delayed_projects_count >= 2) return "fill-orange-500/25 stroke-orange-500";
-      return "fill-emerald-500/15 stroke-emerald-500/40";
+      if (w.delayed_projects_count >= 2) return "fill-orange-500/25 stroke-orange-500 hover:fill-orange-500/40";
+      if (w.delayed_projects_count === 1) return "fill-amber-500/20 stroke-amber-500 hover:fill-amber-500/35";
+      return "fill-emerald-500/15 stroke-emerald-500/40 hover:fill-emerald-500/30";
+    }
+    if (activeLayer === "procurement") {
+      if (w.is_anomaly_ward) return "fill-amber-500/25 stroke-amber-500 hover:fill-amber-500/40";
+      if (w.delayed_projects_count >= 1) return "fill-cyan-500/15 stroke-cyan-500/60 hover:fill-cyan-500/30";
+      return "fill-emerald-500/15 stroke-emerald-500/40 hover:fill-emerald-500/30";
     }
     return "fill-[var(--bg-elevated)] stroke-[var(--border-color)]";
   };
@@ -163,13 +178,13 @@ export default function GovernanceTwinPage() {
 
             {/* Stylized SVG Map */}
             <div className="relative w-full aspect-[4/3] bg-dark-bg/60 rounded-xl border border-[var(--border-color)]/60 p-4 flex items-center justify-center overflow-hidden">
-              <svg viewBox="0 0 520 380" className="w-full h-full select-none">
+              <svg viewBox="25 25 530 375" className="w-full h-full select-none">
                 <defs>
                   <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
                     <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(134,250,175,0.05)" strokeWidth="1" />
                   </pattern>
                 </defs>
-                <rect width="520" height="380" fill="url(#grid)" />
+                <rect x="25" y="25" width="530" height="375" fill="url(#grid)" />
 
                 {/* Draw 12 Ward Polygonal Grid Tiles */}
                 {wards.map((w) => {
@@ -269,7 +284,7 @@ export default function GovernanceTwinPage() {
                 </h3>
               </div>
               <span className="text-xs font-mono font-bold px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]">
-                Zone: {selectedWard?.geographic_zone?.split(" ")[0]}
+                {selectedWard?.geographic_zone || "Zone 12"}
               </span>
             </div>
 
@@ -278,35 +293,48 @@ export default function GovernanceTwinPage() {
               <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                 <span className="text-[10px] text-[var(--text-secondary)]">Governance Health</span>
                 <p className={`text-2xl font-black mt-0.5 ${
-                  (selectedWard?.health_score || 0) < 70 ? "text-amber-400" : "text-brand-bright"
+                  (selectedWard?.health_score ?? 67) < 70 ? "text-amber-400" : "text-brand-bright"
                 }`}>
-                  {selectedWard?.health_score || 67}
+                  {selectedWard?.health_score ?? 67}
                 </p>
                 <span className="text-[9px] text-[var(--text-secondary)] font-mono">out of 100</span>
               </div>
 
               <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                 <span className="text-[10px] text-[var(--text-secondary)]">Service Performance</span>
-                <p className="text-2xl font-black text-red-400 mt-0.5">
-                  {selectedWard?.service_performance_delta > 0 ? `+${selectedWard?.service_performance_delta}%` : `${selectedWard?.service_performance_delta || -11}%`}
-                </p>
-                <span className="text-[9px] text-red-400 font-mono flex items-center justify-center gap-0.5">
-                  <TrendingDown className="w-3 h-3" /> Service Drop
-                </span>
+                {(() => {
+                  const perf = selectedWard?.service_performance_delta ?? -11;
+                  return (
+                    <>
+                      <p className={`text-2xl font-black mt-0.5 ${perf < 0 ? "text-red-400" : "text-brand-bright"}`}>
+                        {perf > 0 ? `+${perf}%` : `${perf}%`}
+                      </p>
+                      <span className={`text-[9px] font-mono flex items-center justify-center gap-0.5 ${perf < 0 ? "text-red-400" : "text-brand-mint"}`}>
+                        {perf < 0 ? <TrendingDown className="w-3 h-3" /> : <TrendingUp className="w-3 h-3" />}
+                        {perf < 0 ? "Service Drop" : "On Baseline"}
+                      </span>
+                    </>
+                  );
+                })()}
               </div>
 
               <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
-                <span className="text-[10px] text-[var(--text-secondary)]">Waste Complaints Growth</span>
-                <p className="text-2xl font-black text-amber-400 mt-0.5">
-                  +{selectedWard?.complaint_growth_delta || 28}%
-                </p>
+                <span className="text-[10px] text-[var(--text-secondary)]">Complaints Growth</span>
+                {(() => {
+                  const cmp = selectedWard?.complaint_growth_delta ?? 28;
+                  return (
+                    <p className={`text-2xl font-black mt-0.5 ${cmp > 10 ? "text-amber-400" : "text-brand-mint"}`}>
+                      {cmp > 0 ? `+${cmp}%` : `${cmp}%`}
+                    </p>
+                  );
+                })()}
                 <span className="text-[9px] text-amber-400 font-mono">Vs Q3 Baseline</span>
               </div>
 
               <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)]">
                 <span className="text-[10px] text-[var(--text-secondary)]">Delayed Projects</span>
                 <p className="text-2xl font-black text-[var(--text-primary)] mt-0.5">
-                  {selectedWard?.delayed_projects_count || 2}
+                  {selectedWard?.delayed_projects_count ?? 2}
                 </p>
                 <span className="text-[9px] text-[var(--text-secondary)] font-mono">Requiring Review</span>
               </div>
@@ -317,20 +345,11 @@ export default function GovernanceTwinPage() {
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                   <Activity className="w-3.5 h-3.5 text-brand-mint" />
-                  <span>Active Governance Signals ({wardSnapshot?.signals?.length || selectedWard?.active_signals_count || 3})</span>
+                  <span>Active Governance Signals ({wardSnapshot?.signals?.length ?? selectedWard?.active_signals_count ?? 0})</span>
                 </span>
               </div>
 
-              {(wardSnapshot?.signals || [
-                {
-                  id: "sig-gov-2026-001",
-                  signal_code: "SIG-GOV-2026-001",
-                  title: "Waste Collection Service Degradation",
-                  severity: "High",
-                  risk_score: 74,
-                  ai_confidence: 87
-                }
-              ]).map((sig: any) => (
+              {(wardSnapshot?.signals && wardSnapshot.signals.length > 0 ? wardSnapshot.signals : []).map((sig: any) => (
                 <Link
                   key={sig.id}
                   href={`/signals/${sig.id}`}
@@ -355,36 +374,57 @@ export default function GovernanceTwinPage() {
                   <ChevronRight className="w-4 h-4 text-brand-mint group-hover:translate-x-0.5 transition-transform shrink-0" />
                 </Link>
               ))}
+              {(!wardSnapshot?.signals || wardSnapshot.signals.length === 0) && (
+                <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
+                  No critical governance anomalies active in this ward.
+                </div>
+              )}
             </div>
 
-            {/* Related Delayed Projects */}
+            {/* Related Capital Projects */}
             <div className="space-y-2">
               <span className="text-xs font-bold text-[var(--text-primary)] flex items-center gap-1.5">
                 <Layers className="w-3.5 h-3.5 text-brand-mint" />
-                <span>Associated Capital Projects</span>
+                <span>Associated Capital Projects ({wardSnapshot?.projects?.length ?? 0})</span>
               </span>
-              <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs space-y-1.5">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-[var(--text-primary)]">Waste Management Service Improvement</span>
-                  <span className="text-[10px] font-mono text-red-400 font-bold">Delayed</span>
+              {(wardSnapshot?.projects && wardSnapshot.projects.length > 0 ? wardSnapshot.projects.slice(0, 2) : []).map((prj: any) => {
+                const isDelayed = prj.status === "Delayed" || prj.status === "Requires Review";
+                const variancePp = Math.round((prj.planned_physical_progress || 0) - (prj.actual_physical_progress || 0));
+                return (
+                  <div key={prj.id} className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-bold text-[var(--text-primary)] line-clamp-1">{prj.name}</span>
+                      <span className={`text-[10px] font-mono font-bold shrink-0 ${isDelayed ? "text-red-400" : "text-brand-mint"}`}>
+                        {prj.status}
+                      </span>
+                    </div>
+                    <div className="w-full bg-dark-bg/60 h-1.5 rounded-full overflow-hidden">
+                      <div
+                        className={`h-full rounded-full ${isDelayed ? "bg-amber-500" : "bg-brand-emerald"}`}
+                        style={{ width: `${prj.actual_physical_progress || 0}%` }}
+                      />
+                    </div>
+                    <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-secondary)]">
+                      <span>Planned: {prj.planned_physical_progress}%</span>
+                      <span>Actual: {prj.actual_physical_progress}% (Variance: {variancePp > 0 ? `-${variancePp}` : `+${Math.abs(variancePp)}`} pp)</span>
+                    </div>
+                  </div>
+                );
+              })}
+              {(!wardSnapshot?.projects || wardSnapshot.projects.length === 0) && (
+                <div className="p-3 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)]">
+                  No active capital projects assigned to this ward.
                 </div>
-                <div className="w-full bg-dark-bg/60 h-1.5 rounded-full overflow-hidden">
-                  <div className="bg-amber-500 h-full rounded-full" style={{ width: "54%" }} />
-                </div>
-                <div className="flex items-center justify-between text-[10px] font-mono text-[var(--text-secondary)]">
-                  <span>Planned: 80%</span>
-                  <span>Actual: 54% (Variance: -26 pp)</span>
-                </div>
-              </div>
+              )}
             </div>
 
             {/* Direct CTA */}
             <Link
-              href="/signals/sig-gov-2026-001"
+              href={`/signals/${wardSnapshot?.signals?.[0]?.id || "sig-gov-2026-001"}`}
               className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-brand-mint to-brand-emerald text-dark-bg font-bold text-xs shadow-glow-sm hover:opacity-95 transition-all text-center"
             >
               <Activity className="w-4 h-4" />
-              <span>Inspect Correlated Hero Signal &rarr;</span>
+              <span>{wardSnapshot?.signals?.[0] ? `Inspect ${wardSnapshot.signals[0].signal_code} →` : "Inspect Correlated Hero Signal →"}</span>
             </Link>
           </div>
         </div>

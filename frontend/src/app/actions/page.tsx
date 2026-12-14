@@ -5,6 +5,7 @@ import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import AnimatedCheckbox from "@/components/AnimatedCheckbox";
 import { apiFetch } from "@/lib/api";
+import { DEFAULT_GOVERNANCE_INVESTIGATIONS } from "@/lib/governanceFallback";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   ClipboardCheck,
@@ -26,9 +27,9 @@ import {
 
 export default function GovernanceActionCenterPage() {
   const { language, t } = useLanguage();
-  const [investigations, setInvestigations] = useState<any[]>([]);
+  const [investigations, setInvestigations] = useState<any[]>(DEFAULT_GOVERNANCE_INVESTIGATIONS);
   const [selectedStatus, setSelectedStatus] = useState("ALL");
-  const [activeInv, setActiveInv] = useState<any | null>(null);
+  const [activeInv, setActiveInv] = useState<any | null>(DEFAULT_GOVERNANCE_INVESTIGATIONS[0]);
   const [commentText, setCommentText] = useState("");
   const [isUpdating, setIsUpdating] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -37,12 +38,17 @@ export default function GovernanceActionCenterPage() {
     try {
       setLoading(true);
       const data = await apiFetch("/governance/actions");
-      setInvestigations(data || []);
-      if (data && data.length > 0 && !activeInv) {
-        setActiveInv(data[0]);
+      if (Array.isArray(data) && data.length > 0) {
+        setInvestigations(data);
+        setActiveInv((prev: any) => {
+          if (!prev) return data[0];
+          return data.find((d: any) => d.id === prev.id) || data[0];
+        });
       }
     } catch (err) {
-      console.error("Failed to load investigations:", err);
+      console.warn("Using fallback governance investigations:", err);
+      setInvestigations((prev) => (prev.length > 0 ? prev : DEFAULT_GOVERNANCE_INVESTIGATIONS));
+      setActiveInv((prev: any) => prev || DEFAULT_GOVERNANCE_INVESTIGATIONS[0]);
     } finally {
       setLoading(false);
     }
@@ -107,7 +113,7 @@ export default function GovernanceActionCenterPage() {
       author: "Md. Tanvir Hossain",
       role: "Super Administrator",
       text: commentText.trim(),
-      created_at: new Date().toISOString()
+      timestamp: new Date().toISOString()
     };
     try {
       setIsUpdating(true);

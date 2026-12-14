@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
+import { DEFAULT_GOVERNANCE_INVESTIGATIONS, DEFAULT_GOVERNANCE_SIGNALS } from "@/lib/governanceFallback";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   Activity,
@@ -45,9 +46,15 @@ export default function SignalDetailPage() {
   const { t } = useLanguage();
   const signalId = params?.id as string;
 
-  const [signal, setSignal] = useState<any | null>(null);
-  const [investigations, setInvestigations] = useState<any[]>([]);
-  const [loading, setLoading] = useState<boolean>(true);
+  const matchedDefaultSignal =
+    DEFAULT_GOVERNANCE_SIGNALS.find((s) => s.id === signalId || s.signal_code === signalId) || null;
+  const [signal, setSignal] = useState<any | null>(matchedDefaultSignal);
+  const [investigations, setInvestigations] = useState<any[]>(() =>
+    matchedDefaultSignal
+      ? DEFAULT_GOVERNANCE_INVESTIGATIONS.filter((inv) => inv.signal_id === matchedDefaultSignal.id)
+      : []
+  );
+  const [loading, setLoading] = useState<boolean>(!matchedDefaultSignal);
   const [isCreatingInv, setIsCreatingInv] = useState<boolean>(false);
   const [createdSuccess, setCreatedSuccess] = useState<string | null>(null);
 
@@ -57,10 +64,19 @@ export default function SignalDetailPage() {
       try {
         setLoading(true);
         const data = await apiFetch(`/governance/signals/${signalId}`);
-        setSignal(data.signal);
-        setInvestigations(data.investigations || []);
+        if (data && data.signal) {
+          setSignal(data.signal);
+          setInvestigations(data.investigations || []);
+        } else {
+          const fallback = DEFAULT_GOVERNANCE_SIGNALS.find((s) => s.id === signalId || s.signal_code === signalId) || DEFAULT_GOVERNANCE_SIGNALS[0];
+          setSignal(fallback);
+          setInvestigations(DEFAULT_GOVERNANCE_INVESTIGATIONS.filter((inv) => inv.signal_id === fallback.id));
+        }
       } catch (err) {
-        console.error("Failed to load signal:", err);
+        console.warn("Using fallback governance signal detail:", err);
+        const fallback = DEFAULT_GOVERNANCE_SIGNALS.find((s) => s.id === signalId || s.signal_code === signalId) || DEFAULT_GOVERNANCE_SIGNALS[0];
+        setSignal(fallback);
+        setInvestigations(DEFAULT_GOVERNANCE_INVESTIGATIONS.filter((inv) => inv.signal_id === fallback.id));
       } finally {
         setLoading(false);
       }
@@ -190,7 +206,7 @@ export default function SignalDetailPage() {
             <div className="flex items-center gap-3 text-xs text-[var(--text-secondary)] font-mono">
               <span>Wards: <strong className="text-brand-mint">{(signal.affected_wards || []).join(", ")}</strong></span>
               <span>&bull;</span>
-              <span>Depts: <strong className="text-[var(--text-primary)]">{(signal.affected_departments || []).join(" &bull; ")}</strong></span>
+              <span>Depts: <strong className="text-[var(--text-primary)]">{(signal.affected_departments || []).join(" • ")}</strong></span>
             </div>
 
             <div className="flex items-center gap-2.5">
@@ -228,31 +244,43 @@ export default function SignalDetailPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-red-500/30 space-y-1">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Complaints Increase</span>
-              <p className="text-2xl font-black text-red-400 font-mono">+31%</p>
-              <p className="text-[11px] text-[var(--text-secondary)]">Waste grievances surged vs Q3 baseline</p>
-            </div>
+          {signal.signal_code === "SIG-GOV-2026-001" ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-red-500/30 space-y-1">
+                <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Complaints Increase</span>
+                <p className="text-2xl font-black text-red-400 font-mono">+31%</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">Waste grievances surged vs Q3 baseline</p>
+              </div>
 
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-amber-500/30 space-y-1">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Resolution Duration SLA</span>
-              <p className="text-2xl font-black text-amber-400 font-mono">+18%</p>
-              <p className="text-[11px] text-[var(--text-secondary)]">Avg 4.2 days vs 3.2 days target SLA</p>
-            </div>
+              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-amber-500/30 space-y-1">
+                <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Resolution Duration SLA</span>
+                <p className="text-2xl font-black text-amber-400 font-mono">+18%</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">Avg 4.2 days vs 3.2 days target SLA</p>
+              </div>
 
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-red-500/30 space-y-1">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Service Performance Drop</span>
-              <p className="text-2xl font-black text-red-400 font-mono">-14%</p>
-              <p className="text-[11px] text-[var(--text-secondary)]">Collection availability and completion drop</p>
-            </div>
+              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-red-500/30 space-y-1">
+                <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Service Performance Drop</span>
+                <p className="text-2xl font-black text-red-400 font-mono">-14%</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">Collection availability and completion drop</p>
+              </div>
 
-            <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-brand-mint/30 space-y-1">
-              <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Cluster Concentration</span>
-              <p className="text-2xl font-black text-brand-mint font-mono">78%</p>
-              <p className="text-[11px] text-[var(--text-secondary)]">484 of 620 complaints in W2, W5, W8, W12</p>
+              <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-brand-mint/30 space-y-1">
+                <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">Cluster Concentration</span>
+                <p className="text-2xl font-black text-brand-mint font-mono">78%</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">484 of 620 complaints in W2, W5, W8, W12</p>
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {Object.entries(signal.what_changed || {}).map(([k, val]: any) => (
+                <div key={k} className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-brand-mint/30 space-y-1">
+                  <span className="text-[10px] text-[var(--text-secondary)] uppercase font-mono">{k.replace(/_/g, " ")}</span>
+                  <p className="text-xl font-black text-amber-400 font-mono">{String(val)}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">{signal.description}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* 2. Where & When — Time-Series Multi-Ward Trajectory */}
@@ -412,14 +440,16 @@ export default function SignalDetailPage() {
               <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1">
                 <span className="font-bold text-[var(--text-primary)] block">Primary Contributing Factor:</span>
                 <p>
-                  Delayed delivery of 35 specialized compactor trucks under procurement contract PROC-2026-041 (৳18.5 Cr) directly reduced daily vehicle route availability across the four synchronized wards during peak morning windows.
+                  {signal.possible_explanations?.[0] ||
+                    "Delayed delivery of 35 specialized compactor trucks under procurement contract PROC-2026-041 (৳18.5 Cr) directly reduced daily vehicle route availability across the four synchronized wards during peak morning windows."}
                 </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1">
                 <span className="font-bold text-[var(--text-primary)] block">Alternative Plausible Explanations:</span>
                 <p>
-                  Seasonal monsoon runoff created temporary transit chokepoints along secondary transfer station access corridors, and citizen mobile reporting app adoption surged following municipal digital outreach.
+                  {signal.alternative_explanations?.[0] ||
+                    "Seasonal monsoon runoff created temporary transit chokepoints along secondary transfer station access corridors, and citizen mobile reporting app adoption surged following municipal digital outreach."}
                 </p>
               </div>
             </div>
@@ -434,14 +464,15 @@ export default function SignalDetailPage() {
               <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1">
                 <span className="font-bold text-[var(--text-primary)] block">Correlation vs Causation Guardrail:</span>
                 <p>
-                  The correlation between delayed procurement PROC-2026-041 and citizen grievance surges is an explainable statistical anomaly. It does not constitute proof of administrative misconduct or contractor wrongdoing.
+                  This correlation is an explainable statistical indicator across operational ledgers. It does not constitute proof of administrative misconduct or contractor wrongdoing.
                 </p>
               </div>
 
               <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1">
                 <span className="font-bold text-[var(--text-primary)] block">Unknown Information &amp; Data Gaps:</span>
                 <p>
-                  Vehicle GPS telemetry route logs for Q3 remain pending manual upload. Landfill weighbridge receipts have a 48-hour batch synchronization latency. Authorized human verification is required.
+                  {signal.limitations_and_unknowns?.[0] ||
+                    "Vehicle GPS telemetry route logs for Q3 remain pending manual upload. Landfill weighbridge receipts have a 48-hour batch synchronization latency. Authorized human verification is required."}
                 </p>
               </div>
             </div>
@@ -461,14 +492,17 @@ export default function SignalDetailPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-            {[
-              { num: 1, text: "Request a formal project milestone status review for Waste Management Service Improvement (PRJ-2026-001)." },
-              { num: 2, text: "Verify the Service Deployment procurement milestone with the contractor under contract PROC-2026-041." },
-              { num: 3, text: "Review waste collection service coverage and deployment schedules in the four affected wards (Wards 2, 5, 8, 12)." },
-              { num: 4, text: "Examine complaint resolution backlog, shift allocation, and mechanical loader availability." },
-              { num: 5, text: "Validate the causal relationship between project progress milestones and localized service outcomes." },
-              { num: 6, text: "Prepare a follow-up service performance and evidentiary assessment for departmental leadership." }
-            ].map((act) => (
+            {(signal.recommended_actions && signal.recommended_actions.length > 0
+              ? signal.recommended_actions.map((text: string, idx: number) => ({ num: idx + 1, text }))
+              : [
+                  { num: 1, text: "Request a formal project milestone status review for Waste Management Service Improvement (PRJ-2026-001)." },
+                  { num: 2, text: "Verify the Service Deployment procurement milestone with the contractor under contract PROC-2026-041." },
+                  { num: 3, text: "Review waste collection service coverage and deployment schedules in the four affected wards (Wards 2, 5, 8, 12)." },
+                  { num: 4, text: "Examine complaint resolution backlog, shift allocation, and mechanical loader availability." },
+                  { num: 5, text: "Validate the causal relationship between project progress milestones and localized service outcomes." },
+                  { num: 6, text: "Prepare a follow-up service performance and evidentiary assessment for departmental leadership." }
+                ]
+            ).map((act: any) => (
               <div
                 key={act.num}
                 className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] flex items-start gap-2.5 text-xs"

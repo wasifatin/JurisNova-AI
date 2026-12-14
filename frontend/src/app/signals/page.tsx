@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
+import { DEFAULT_GOVERNANCE_SIGNALS } from "@/lib/governanceFallback";
 import { useLanguage } from "@/context/LanguageContext";
 import {
   Activity,
@@ -23,7 +24,7 @@ import {
 
 export default function GovernanceSignalsPage() {
   const { language, t } = useLanguage();
-  const [signals, setSignals] = useState<any[]>([]);
+  const [signals, setSignals] = useState<any[]>(DEFAULT_GOVERNANCE_SIGNALS);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSeverity, setSelectedSeverity] = useState("ALL");
   const [selectedWard, setSelectedWard] = useState("ALL");
@@ -34,9 +35,12 @@ export default function GovernanceSignalsPage() {
       try {
         setLoading(true);
         const data = await apiFetch("/governance/signals");
-        setSignals(data || []);
+        if (Array.isArray(data) && data.length > 0) {
+          setSignals(data);
+        }
       } catch (err) {
-        console.error("Failed to load signals:", err);
+        console.warn("Using fallback governance signals:", err);
+        setSignals(DEFAULT_GOVERNANCE_SIGNALS);
       } finally {
         setLoading(false);
       }
@@ -229,7 +233,7 @@ export default function GovernanceSignalsPage() {
                     <span>&bull;</span>
                     <span className="flex items-center gap-1">
                       <Building2 className="w-3.5 h-3.5 text-brand-mint" />
-                      <span>{(sig.affected_departments || []).join(" &bull; ")}</span>
+                      <span>{(sig.affected_departments || []).join(" • ")}</span>
                     </span>
                   </div>
 
