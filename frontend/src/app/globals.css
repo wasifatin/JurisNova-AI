@@ -3,31 +3,31 @@
 @tailwind utilities;
 
 :root {
-  --bg-primary: #07140F;
-  --bg-secondary: #0A1D16;
-  --bg-elevated: #10251C;
-  --bg-card: #0D2119;
+  --bg-primary: #0c1923;
+  --bg-secondary: #11212d;
+  --bg-elevated: #1c3341;
+  --bg-card: #152937;
   --border-color: rgba(134, 250, 175, 0.13);
-  --text-primary: #F5FAF6;
-  --text-secondary: #A3B8AC;
-  --accent-color: #00D765;
+  --text-primary: #f5f6ef;
+  --text-secondary: #b2c5cf;
+  --accent-color: #69d5bc;
   --ease-hemla: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .light {
-  --bg-primary: #F4F8F5;
-  --bg-secondary: #FFFFFF;
-  --bg-elevated: #E5EFE8;
-  --bg-card: #FFFFFF;
-  --border-color: #8EB49F;
-  --text-primary: #0A1E13;
-  --text-secondary: #2C4837;
-  --accent-color: #007A54;
+  --bg-primary: #f6f6f1;
+  --bg-secondary: #ffffff;
+  --bg-elevated: #e9efee;
+  --bg-card: #ffffff;
+  --border-color: #c4d3d2;
+  --text-primary: #122632;
+  --text-secondary: #435966;
+  --accent-color: #007a54;
 }
 
 .light .hemla-card,
 .light .glass-panel {
-  border-color: #8EB49F !important;
+  border-color: #c4d3d2 !important;
   box-shadow: 0 1px 4px rgba(10, 30, 19, 0.08);
 }
 
@@ -36,8 +36,9 @@ body {
   color: var(--text-primary);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   overflow-x: hidden;
-  transition: background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-              color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    background-color 0.3s cubic-bezier(0.22, 1, 0.36, 1),
+    color 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 /* =========================================================================
@@ -79,7 +80,8 @@ body {
 
 /* Hemla breathe live pulse */
 @keyframes breathe {
-  0%, 100% {
+  0%,
+  100% {
     opacity: 0.2;
     transform: scale(0.96);
   }
@@ -111,10 +113,11 @@ body {
 
 /* Card hover transitions from Hemla */
 .hemla-card {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-              box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-              background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  transition:
+    transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 0.22s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .hemla-card:hover {
@@ -128,7 +131,8 @@ body {
 }
 
 /* Button & Nav micro-interactions */
-button, a {
+button,
+a {
   transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
@@ -174,36 +178,38 @@ button:active {
 .light .glass-panel {
   background: rgba(255, 255, 255, 0.94);
   backdrop-filter: blur(12px);
-  border: 1px solid #B5CCC0 !important;
+  border: 1px solid #b5ccc0 !important;
 }
 
 .light .hemla-card {
-  border-color: #B5CCC0 !important;
-  box-shadow: 0 1px 3px 0 rgba(19, 37, 27, 0.08), 0 1px 2px -1px rgba(19, 37, 27, 0.04);
+  border-color: #b5ccc0 !important;
+  box-shadow:
+    0 1px 3px 0 rgba(19, 37, 27, 0.08),
+    0 1px 2px -1px rgba(19, 37, 27, 0.04);
 }
 
 .light .border-\[var\(--border-color\)\] {
-  border-color: #B5CCC0 !important;
+  border-color: #b5ccc0 !important;
 }
 
 .light .text-\[var\(--text-secondary\)\] {
-  color: #1F382A !important;
+  color: #1f382a !important;
 }
 
 .light .border-white\/10,
 .light .border-white\/20 {
-  border-color: #B5CCC0 !important;
+  border-color: #b5ccc0 !important;
 }
 
 /* Brand Gradient Text */
 .text-gradient {
-  background: linear-gradient(135deg, #86FAAF 0%, #30ED7B 30%, #00D765 70%, #00B369 100%);
+  background: linear-gradient(135deg, #86faaf 0%, #30ed7b 30%, #69d5bc 70%, #00b369 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .light .text-gradient {
-  background: linear-gradient(135deg, #00875F 0%, #00B369 60%, #00D765 100%);
+  background: linear-gradient(135deg, #00875f 0%, #00b369 60%, #69d5bc 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -218,8 +224,11 @@ button:active {
 .light .\text-brand-mint\/70,
 .light .\text-brand-mint\/60,
 .light .\text-brand-mint\/50,
-.light [class*="text-brand-mint"]:not([class*="hover:"]):not([class*="group-hover:"]):not([class*="from-"]):not([class*="to-"]) {
-  color: #005F3F !important;
+.light
+  [class*="text-brand-mint"]:not([class*="hover:"]):not([class*="group-hover:"]):not([class*="from-"]):not(
+    [class*="to-"]
+  ) {
+  color: #005f3f !important;
 }
 
 .light .text-brand-bright,
@@ -228,25 +237,28 @@ button:active {
 .light .\text-brand-bright\/70,
 .light .\text-brand-bright\/60,
 .light .\text-brand-bright\/50,
-.light [class*="text-brand-bright"]:not([class*="hover:"]):not([class*="group-hover:"]):not([class*="from-"]):not([class*="to-"]) {
-  color: #005F3F !important;
+.light
+  [class*="text-brand-bright"]:not([class*="hover:"]):not([class*="group-hover:"]):not([class*="from-"]):not(
+    [class*="to-"]
+  ) {
+  color: #005f3f !important;
 }
 
 .light .hover\:text-brand-mint:hover,
 .light [class*="hover:text-brand-mint"]:hover {
-  color: #005F3F !important;
+  color: #005f3f !important;
 }
 
 .light .group:hover .group-hover\:text-brand-mint,
 .light [class*="group"]:hover [class*="group-hover:text-brand-mint"] {
-  color: #005F3F !important;
+  color: #005f3f !important;
 }
 
 .light .text-emerald-400,
 .light .text-emerald-300,
 .light .text-emerald-500,
 .light [class*="text-emerald-"]:not([class*="hover:"]):not([class*="group-hover:"]) {
-  color: #005F3F !important;
+  color: #005f3f !important;
 }
 
 .light .text-amber-300,
@@ -255,13 +267,13 @@ button:active {
 .light .text-yellow-400,
 .light [class*="text-amber-"]:not([class*="hover:"]):not([class*="group-hover:"]),
 .light [class*="text-yellow-"]:not([class*="hover:"]):not([class*="group-hover:"]) {
-  color: #92400E !important;
+  color: #92400e !important;
 }
 
 .light .text-orange-300,
 .light .text-orange-400,
 .light [class*="text-orange-"]:not([class*="hover:"]):not([class*="group-hover:"]) {
-  color: #C2410C !important;
+  color: #c2410c !important;
 }
 
 .light .bg-orange-500\/10,
@@ -273,7 +285,7 @@ button:active {
 .light .text-red-300,
 .light .text-red-400,
 .light [class*="text-red-"]:not([class*="hover:"]):not([class*="group-hover:"]) {
-  color: #991B1B !important;
+  color: #991b1b !important;
 }
 
 .light .bg-brand-forest\/20 {
@@ -306,22 +318,22 @@ button:active {
 }
 
 .light .border-brand-mint {
-  border-color: #00875F !important;
+  border-color: #00875f !important;
 }
 
 .light select option {
-  background-color: #FFFFFF;
-  color: #0F1F15;
+  background-color: #ffffff;
+  color: #0f1f15;
 }
 
 .light input::placeholder,
 .light textarea::placeholder {
-  color: #7D8F82;
+  color: #7d8f82;
 }
 
 .light input[type="file"]::file-selector-button {
   background-color: rgba(0, 135, 95, 0.15) !important;
-  color: #005F3F !important;
+  color: #005f3f !important;
 }
 
 .light .bg-emerald-950\/40,
@@ -337,11 +349,11 @@ button:active {
 }
 
 .light .bg-gray-800 {
-  background-color: #E2E8F0 !important;
+  background-color: #e2e8f0 !important;
 }
 
 .light .text-gray-500 {
-  color: #64748B !important;
+  color: #64748b !important;
 }
 
 .light .text-gray-400 {
@@ -375,13 +387,13 @@ button:active {
 .light input,
 .light textarea,
 .light select {
-  color: #0F1F15;
+  color: #0f1f15;
 }
 
 .light input:focus,
 .light textarea:focus,
 .light select:focus {
-  border-color: #00875F !important;
+  border-color: #00875f !important;
 }
 
 /* =========================================================================
@@ -410,22 +422,28 @@ button:active {
 }
 
 .lionfish-checkbox:hover {
-  border-color: #30ED7B;
+  border-color: #30ed7b;
   box-shadow: 0 0 12px rgba(48, 237, 123, 0.3);
   transform: scale(1.08);
 }
 
 .lionfish-checkbox.checked {
-  background: linear-gradient(135deg, #30ED7B 0%, #00B369 100%);
-  border-color: #86FAAF;
+  background: linear-gradient(135deg, #30ed7b 0%, #00b369 100%);
+  border-color: #86faaf;
   box-shadow: 0 0 16px rgba(48, 237, 123, 0.5);
   animation: lionfishPop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 @keyframes lionfishPop {
-  0% { transform: scale(0.85); }
-  60% { transform: scale(1.15); }
-  100% { transform: scale(1); }
+  0% {
+    transform: scale(0.85);
+  }
+  60% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
 }
 
 .lionfish-path {
@@ -462,12 +480,7 @@ button:active {
   left: -120%;
   width: 120%;
   height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.28) 50%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.28) 50%, transparent 100%);
   transform: skewX(-20deg);
   transition: left 0.6s ease;
   pointer-events: none;
@@ -475,7 +488,9 @@ button:active {
 
 .btn-hard-turkey:hover {
   transform: translateY(-2px);
-  box-shadow: 0 8px 25px rgba(48, 237, 123, 0.38), 0 0 12px rgba(134, 250, 175, 0.25);
+  box-shadow:
+    0 8px 25px rgba(48, 237, 123, 0.38),
+    0 0 12px rgba(134, 250, 175, 0.25);
   filter: brightness(1.08);
 }
 
@@ -496,3 +511,96 @@ button:active {
   transform: translateX(3px);
 }
 
+:root {
+  --ink-accent: #87dec9;
+  --border-color: #ffffff24;
+}
+.light {
+  --ink-accent: #126358;
+  --border-color: #c8d4d1;
+}
+body {
+  font-family: "Manrope Variable", "Noto Sans Bengali Variable", sans-serif;
+}
+:lang(bn):is(h1, h2, h3, h4, p, span, a, button, label, td, th, input, select) {
+  letter-spacing: normal;
+  line-height: 1.65;
+}
+html[lang="bn"] :is(.text-xs, .text-sm) {
+  font-size: 0.96rem;
+}
+html[lang="bn"] [class*="text-[10px]"] {
+  font-size: 0.81rem;
+}
+:focus-visible {
+  outline: 2px solid var(--ink-accent);
+  outline-offset: 3px;
+}
+.guide {
+  display: grid;
+  grid-template-columns: 1fr 1.2fr;
+  gap: 24px;
+  margin-top: 28px;
+}
+.guide button {
+  width: 100%;
+  padding: 14px 8px;
+  border-bottom: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  text-align: left;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.guide button[aria-pressed="true"],
+.guide button:hover,
+.guide article svg,
+.guide article small {
+  color: var(--ink-accent);
+}
+.guide button[aria-pressed="true"] {
+  background: var(--bg-elevated);
+}
+.guide article {
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  border-radius: 14px;
+  padding: clamp(20px, 3vw, 40px);
+}
+.guide article small {
+  display: block;
+  margin: 20px 0 10px;
+}
+.guide article h3 {
+  font-size: 1.3rem;
+  font-weight: 700;
+  margin-bottom: 12px;
+}
+.guide article p {
+  color: var(--text-secondary);
+  line-height: 1.8;
+}
+@media (max-width: 700px) {
+  .guide {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 10px;
+  }
+  .guide article svg {
+    display: none;
+  }
+  .guide article small {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 540px) {
+  html[lang="bn"] main :is(.text-xs, .text-sm) {
+    font-size: 0.875rem;
+  }
+  main :is(h1, h2, h3, p, button) {
+    overflow-wrap: anywhere;
+  }
+}

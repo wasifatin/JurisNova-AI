@@ -1,7 +1,9 @@
 import time
+import json
+from fastapi.responses import StreamingResponse
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.all_models import (
@@ -15,6 +17,7 @@ from app.models.all_models import (
     AuditLog,
     Control,
     RegulatorySource,
+    Requirement,
     User,
 )
 from app.schemas.schemas import (
@@ -65,6 +68,7 @@ def get_assessment(
 
 @router.post("/investigate", response_model=ComplianceAssessmentResponse)
 async def run_compliance_investigation(
+    request: Request,
     payload: RunInvestigationRequest,
     org=Depends(get_current_org),
     user: User = Depends(require_roles(["Super Administrator", "Organization Administrator", "Compliance Officer", "Risk Analyst"])),
@@ -76,9 +80,10 @@ async def run_compliance_investigation(
     start_time = time.time()
     source = db.query(RegulatorySource).filter(RegulatorySource.id == payload.regulatory_source_id).first()
     if not source:
-        source = db.query(RegulatorySource).first()
-    source_id = source.id if source else payload.regulatory_source_id
-    source_title = source.title if source else "Bangladesh Bank ICT Guidelines"
+        raise HTTPException(status_code=404, detail="Unknown regulatory source")
+    if not db.query(Requirement.id).filter_by(source_id=source.id).first():
+        raise HTTPException(status_code=422, detail="This source has no requirements to assess")
+    source_id, source_title = source.id, source.title
 
     initial_state: InvestigationState = {
         "investigation_id": f"inv-{int(time.time())}",
@@ -110,8 +115,7 @@ async def run_compliance_investigation(
         "error": None,
     }
 
-    try:
-        final_state = await investigation_graph.ainvoke(initial_state)
+    def persist(final_state):
         latency_ms = int((time.time() - start_time) * 1000)
 
         agent_run = AgentRun(
@@ -166,7 +170,7 @@ async def run_compliance_investigation(
             compliant_count=compliant,
             partial_count=partial,
             missing_count=missing,
-            unverified_count=len(final_state.get("flagged_citations", [])),
+            unverified_count=sum(m["status"] == "Not Verifiable" for m in mappings),
             agent_execution_id=agent_run.id,
             assessment_summary=final_state["final_summary"],
             known_limitations=(
@@ -197,7 +201,7 @@ async def run_compliance_investigation(
                 impact=m["impact"],
                 explanation=m["explanation"],
                 recommended_action=m["recommended_action"],
-                verification_status=m.get("verification_status", "Verified"),
+                verification_status=m.get("verification_status", "Unverified"),
                 verification_notes=m.get("verification_notes", ""),
                 human_review_status="Pending",
                 human_reviewer=None,
@@ -216,7 +220,7 @@ async def run_compliance_investigation(
                     section_title=ev_data.get("section_title", "Section"),
                     excerpt=ev_data.get("excerpt", ""),
                     confidence_score=m["confidence"],
-                    verification_passed=m.get("verification_status") not in ("Flagged", "Unverified"),
+                    verification_passed=m.get("verification_status") == "Verified",
                 )
                 db.add(ev)
 
@@ -285,9 +289,28 @@ async def run_compliance_investigation(
         db.refresh(assessment)
         return assessment
 
-    except Exception as e:
+    if "application/x-ndjson" in request.headers.get("accept", ""):
+        async def stream():
+            try:
+                last_step = 0
+                async for state in investigation_graph.astream(initial_state, stream_mode="values"):
+                    for event in state.get("execution_trace", []):
+                        if event["step_order"] > last_step:
+                            last_step = event["step_order"]
+                            yield json.dumps({"stage": event["agent_name"], "step": last_step}) + "\n"
+                saved = ComplianceAssessmentResponse.model_validate(persist(state))
+                yield '{"result":' + saved.model_dump_json() + '}\n'
+            except Exception:
+                db.rollback()
+                yield '{"error":"Investigation failed. Refresh assessments before retrying."}\n'
+        return StreamingResponse(stream(), media_type="application/x-ndjson",
+                                 headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+
+    try:
+        return persist(await investigation_graph.ainvoke(initial_state))
+    except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail=f"Multi-agent investigation failed: {str(e)}")
+        raise HTTPException(status_code=500, detail="Multi-agent investigation failed") from exc
 
 
 @router.get("/findings", response_model=List[ComplianceFindingResponse])
@@ -324,12 +347,36 @@ def review_finding(
     if not finding:
         raise HTTPException(status_code=404, detail="Finding not found")
 
+    if not (payload.human_review_notes or "").strip():
+        raise HTTPException(status_code=422, detail="Review notes are required")
+    if (payload.human_review_status == "Overridden") != bool(payload.override_status):
+        raise HTTPException(status_code=422, detail="Only overrides require a replacement status")
     finding.human_review_status = payload.human_review_status
-    finding.human_reviewer = payload.human_reviewer or user.full_name
+    finding.human_reviewer = user.full_name
     finding.human_review_notes = payload.human_review_notes
 
     if payload.override_status:
         finding.status = payload.override_status
+        db.flush()
+        assessment = db.query(ComplianceAssessment).filter_by(
+            id=finding.assessment_id, organization_id=org.id
+        ).with_for_update().one()
+        statuses = [row.status for row in db.query(ComplianceFinding.status).filter_by(
+            assessment_id=assessment.id, organization_id=org.id
+        )]
+        assessment.total_requirements = len(statuses)
+        assessment.compliant_count = statuses.count("Implemented")
+        assessment.partial_count = statuses.count("Partially Implemented")
+        assessment.missing_count = statuses.count("Missing")
+        assessment.unverified_count = statuses.count("Not Verifiable")
+        assessment.overall_score = round(
+            (100 * assessment.compliant_count + 50 * assessment.partial_count) / len(statuses), 1
+        )
+        assessment.assessment_summary = (
+            f"Updated after human review. {assessment.compliant_count} implemented, "
+            f"{assessment.partial_count} partial, {assessment.missing_count} missing, "
+            f"{assessment.unverified_count} not verifiable."
+        )
 
     db.add(
         AuditLog(

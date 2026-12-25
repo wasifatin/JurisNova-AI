@@ -1,0 +1,386 @@
+/* Shared type, surfaces and interaction states for the application. */
+.workspace,
+.account,
+.intro {
+  --rule: 1px solid var(--border-color);
+  --display: Georgia, "Noto Sans Bengali Variable", serif;
+  --tint: color-mix(in srgb, var(--ink-accent) 10%, var(--bg-card));
+  --shadow: 0 5px 20px #00000009;
+  font-variant-numeric: tabular-nums;
+}
+img[src*="jurisnova.png"] {
+  object-fit: contain;
+  border-radius: 0;
+  box-shadow: none;
+}
+.dark img[src*="jurisnova.png"] {
+  filter: brightness(1.42) saturate(0.83);
+}
+.workspace header {
+  background: var(--bg-primary);
+  gap: 12px;
+}
+.workspace header > div:last-child {
+  flex-shrink: 0;
+}
+.workspace aside {
+  background: var(--bg-secondary);
+}
+.workspace aside a {
+  font-size: 0.825rem;
+  font-weight: 600;
+  line-height: 1.5;
+}
+.workspace aside a[aria-current] {
+  background: var(--tint);
+  color: var(--ink-accent);
+  border-color: transparent;
+  box-shadow: inset 3px 0 var(--ink-accent);
+}
+.workspace aside p.uppercase {
+  color: var(--text-secondary);
+  font-size: 0.65rem;
+  opacity: 0.85;
+  letter-spacing: 0.12em;
+}
+.workspace aside > div > div:first-child {
+  min-height: 80px;
+}
+.workspace .runtime {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 18px;
+  font-size: 0.73rem;
+  letter-spacing: 0.04em;
+}
+.workspace .runtime:before {
+  content: "";
+  width: 20px;
+  height: 2px;
+  background: var(--ink-accent);
+}
+.workspace main h1,
+.account h1 {
+  font-family: var(--display);
+  font-size: clamp(1.85rem, 2.7vw, 2.8rem);
+  line-height: 1.13;
+  font-weight: 400;
+  letter-spacing: -0.037em;
+  text-wrap: balance;
+  color: var(--text-primary);
+}
+.workspace main h1 + p,
+.overview-title p,
+.account h1 + p {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  margin-top: 8px;
+}
+.workspace main :is(h2, h3) {
+  letter-spacing: -0.018em;
+  line-height: 1.4;
+}
+.workspace main h3.text-sm {
+  font-size: 1rem;
+}
+.workspace main :is(h1, h2, h3, p, td, button, a) {
+  overflow-wrap: anywhere;
+}
+.workspace main .text-xs,
+.account .text-xs {
+  font-size: 0.83rem;
+  line-height: 1.58;
+}
+.workspace main :is([class*="text-[10px]"], [class*="text-[11px]"]) {
+  font-size: 0.74rem;
+  line-height: 1.5;
+}
+.workspace main .hemla-card,
+.workspace main [class*="bg-[var(--bg-card)]"].border,
+.account .shadow-card-subtle {
+  border: var(--rule) !important;
+  border-radius: 15px;
+  box-shadow: var(--shadow);
+  background: var(--bg-card);
+  min-width: 0;
+}
+.workspace .hemla-card:hover {
+  transform: none;
+}
+.workspace main table {
+  font-size: 0.86rem;
+}
+.workspace main th {
+  font-weight: 700;
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  letter-spacing: 0.045em;
+}
+.workspace main tbody tr:hover {
+  background: var(--tint);
+}
+.workspace main :is(td, th) {
+  padding-block: 14px;
+}
+:is(.workspace, .account) :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  border: var(--rule);
+  border-radius: 9px;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  max-width: 100%;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+}
+:is(.workspace, .account) :is(input, select, textarea):focus {
+  outline: 2px solid var(--ink-accent);
+  outline-offset: 2px;
+}
+:is(.workspace, .account) :is(a, button).from-brand-mint {
+  background: var(--ink-accent);
+  color: var(--bg-primary) !important;
+  box-shadow: none;
+  border-radius: 9px;
+  font-weight: 750;
+}
+:is(.workspace, .account) .btn-hard-turkey {
+  box-shadow: none;
+  border-radius: 9px;
+  line-height: 1.5;
+}
+:is(.workspace, .account) .btn-hard-turkey:before {
+  display: none;
+}
+:is(.workspace, .account) .btn-hard-turkey:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow);
+}
+.workspace .overview-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: var(--rule);
+}
+.overview-title :is(a, button) {
+  min-height: 42px;
+}
+.workspace .metrics > .hemla-card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+}
+.workspace .metrics > .hemla-card:first-child {
+  background: var(--tint);
+  border-color: color-mix(in srgb, var(--ink-accent) 35%, transparent) !important;
+}
+.metrics .items-baseline {
+  flex-wrap: wrap;
+  row-gap: 4px;
+}
+.workspace .metrics .text-3xl {
+  font-size: 2.55rem;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+  font-weight: 650;
+}
+.workspace .metrics > div > p:last-child {
+  margin-top: auto;
+  padding-top: 14px;
+}
+.workspace .metrics > div > div:first-child > span {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.workspace main .recharts-cartesian-axis-tick-value {
+  fill: var(--text-secondary);
+}
+.workspace main .recharts-sector {
+  stroke: var(--bg-card);
+}
+.account {
+  background: radial-gradient(ellipse at 50% 5%, var(--tint), transparent 75%), var(--bg-primary);
+}
+.account > div.absolute {
+  display: none;
+}
+.account h1 {
+  font-size: 2.2rem;
+}
+.account .shadow-card-subtle {
+  padding: clamp(20px, 4vw, 38px);
+}
+html[lang="bn"] :is(.workspace, .account) :is(h1, h2, h3, h4, button, a, p, span, label, th, td) {
+  letter-spacing: 0;
+  line-height: 1.6;
+}
+html[lang="bn"] :is(.workspace, .account) h1 {
+  font-size: clamp(1.6rem, 2.4vw, 2.25rem);
+  line-height: 1.4;
+  font-weight: 600;
+}
+html[lang="bn"] .workspace aside a,
+html[lang="bn"] :is(.workspace, .account) .text-xs {
+  font-size: 0.92rem;
+}
+html[lang="bn"] .workspace aside p.uppercase {
+  font-size: 0.79rem;
+}
+html[lang="bn"] .workspace main :is([class*="text-[10px]"], [class*="text-[11px]"]) {
+  font-size: 0.83rem;
+}
+@media (max-width: 640px) {
+  .workspace main .metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .workspace .metrics > .hemla-card {
+    padding: 14px;
+  }
+  .workspace .metrics .text-3xl {
+    font-size: 2rem;
+  }
+  .metrics .w-8 {
+    display: none;
+  }
+  .workspace main .overview-title > div:last-child {
+    gap: 8px;
+  }
+  .workspace main .overview-title .btn-hard-turkey {
+    padding: 9px;
+    font-size: 0.78rem;
+  }
+  .workspace header {
+    padding-inline: 10px;
+    gap: 4px;
+  }
+  .workspace main .flex.justify-between:not(.items-baseline, .flex-col) {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+}
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  width: 100%;
+  height: 100dvh;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  isolation: isolate;
+}
+.intro video {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: url(#intro-palette);
+  mix-blend-mode: lighten;
+}
+.light .intro video {
+  mix-blend-mode: darken;
+}
+.intro span,
+.intro strong {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.intro span {
+  top: 5%;
+  font-size: 1.15rem;
+  font-weight: 750;
+}
+.intro strong {
+  bottom: 7%;
+  border: var(--rule);
+  padding: 10px 20px;
+  border-radius: 30px;
+  background: var(--bg-card);
+  font-size: 0.9rem;
+}
+
+.file-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  border: var(--rule);
+  border-radius: 9px;
+  cursor: pointer;
+  overflow: hidden;
+  font-size: 0.86rem;
+  background: var(--bg-primary);
+}
+.file-choice strong {
+  color: var(--ink-accent);
+  background: var(--tint);
+  padding: 10px 14px;
+  flex: none;
+}
+.file-choice span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-right: 10px;
+}
+.file-choice:focus-within {
+  outline: 2px solid var(--ink-accent);
+}
+.workspace main .overflow-x-auto {
+  max-width: 100%;
+}
+@media (max-width: 640px) {
+  .workspace main .flex > div:not(.shrink-0) {
+    min-width: 0;
+  }
+  .workspace main .flex-col > div:not(.fixed, .absolute) {
+    max-width: 100%;
+  }
+  .workspace main .flex.items-start.gap-3 {
+    flex-wrap: wrap;
+  }
+}
+
+/* Keep the navigation stationary while the new section settles into place. */
+.workspace aside a[aria-current] {
+  font-weight: 600;
+}
+.workspace aside .overflow-y-auto {
+  scrollbar-gutter: stable;
+}
+.workspace aside a {
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .section-enter {
+    animation: section-enter 180ms ease-out;
+  }
+  @keyframes section-enter {
+    from {
+      opacity: 0.75;
+      transform: translateY(3px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace aside a,
+  .workspace aside svg {
+    transition: none;
+  }
+}

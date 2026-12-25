@@ -48,14 +48,14 @@ def get_dashboard_metrics(
 
     # 5. Remediation Tasks
     remediations = db.query(RemediationTask).filter(RemediationTask.organization_id == org.id).all()
-    pending_remediations = sum(1 for r in remediations if r.status != "Completed" and r.status != "Verified")
+    pending_remediations = sum(1 for r in remediations if r.status not in ("Completed", "Verified", "Rejected"))
     completed_actions = sum(1 for r in remediations if r.status in ["Completed", "Verified"])
 
     # 6. Overall Compliance Score
     active_assessment = db.query(ComplianceAssessment).filter(
         ComplianceAssessment.organization_id == org.id
-    ).order_by(ComplianceAssessment.created_at.desc()).first()
-    overall_compliance_score = active_assessment.overall_score if active_assessment else 78.5
+    ).order_by(ComplianceAssessment.created_at.desc(), ComplianceAssessment.id.desc()).first()
+    overall_compliance_score = active_assessment.overall_score if active_assessment else None
 
     # 7. Recent Agent Executions
     recent_agent_runs = db.query(AgentRun).filter(
@@ -100,16 +100,15 @@ def get_dashboard_metrics(
             "assigned_to": r.assigned_to,
             "status": r.status
         }
-        for r in remediations[:4]
+        for r in [task for task in remediations if task.status not in ("Completed", "Verified", "Rejected")][:4]
     ]
 
-    # 10. Compliance Trend Data (Historical progression)
+    history = db.query(ComplianceAssessment).filter_by(organization_id=org.id).order_by(
+        ComplianceAssessment.created_at.desc(), ComplianceAssessment.id.desc()
+    ).limit(12).all()
     compliance_trends = [
-        {"month": "Jul 2026", "score": 54.0, "findings": 18},
-        {"month": "Aug 2026", "score": 62.5, "findings": 14},
-        {"month": "Sep 2026", "score": 68.0, "findings": 11},
-        {"month": "Oct 2026", "score": 72.0, "findings": 8},
-        {"month": "Nov 2026", "score": max(overall_compliance_score or 84.5, 84.5), "findings": len(findings)},
+        {"month": item.created_at.strftime("%d %b %Y"), "score": item.overall_score,
+         "findings": item.total_requirements} for item in reversed(history)
     ]
 
     # 11. Risk Heatmap Matrix breakdown
@@ -122,6 +121,7 @@ def get_dashboard_metrics(
 
     return {
         "organization_name": org.name,
+        "assessment_scope": active_assessment.scope_jurisdiction if active_assessment else None,
         "jurisdiction": org.jurisdiction,
         "overall_compliance_score": overall_compliance_score,
         "total_requirements": total_reqs,

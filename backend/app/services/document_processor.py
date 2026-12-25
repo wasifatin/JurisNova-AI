@@ -1,8 +1,10 @@
 import os
 import re
 from typing import List, Dict, Any, Tuple
-import fitz  # PyMuPDF
+import pymupdf as fitz  # PyMuPDF
 import docx
+from pathlib import Path
+from app.core.config import settings
 
 class DocumentProcessor:
     """
@@ -11,24 +13,37 @@ class DocumentProcessor:
     """
 
     @staticmethod
+    def ocr_available():
+        return all((Path(settings.TESSDATA_PREFIX) / (lang + ".traineddata")).is_file()
+                   for lang in settings.OCR_LANGUAGES.split("+"))
+
+    @staticmethod
     def extract_from_pdf(file_path: str) -> List[Dict[str, Any]]:
         """
         Extracts pages from PDF using PyMuPDF, preserving page numbers.
         """
         pages_data = []
-        doc = fitz.open(file_path)
-        for page_idx in range(len(doc)):
-            page = doc[page_idx]
-            text = page.get_text("text")
-            # Try to identify top heading
-            lines = [l.strip() for l in text.split("\n") if l.strip()]
-            section_title = lines[0] if lines else f"Section Page {page_idx + 1}"
-            pages_data.append({
-                "page_number": page_idx + 1,
-                "text": text,
-                "section_title": section_title[:100]
-            })
-        doc.close()
+        with fitz.open(file_path) as doc:
+            for page in doc:
+                text = page.get_text("text")
+                if not text.strip() and page.get_images():
+                    try:
+                        ocr = page.get_textpage_ocr(
+                            language=settings.OCR_LANGUAGES, full=True, dpi=240,
+                            tessdata=settings.TESSDATA_PREFIX,
+                        )
+                        text = page.get_text("text", textpage=ocr)
+                    except (RuntimeError, ValueError):
+                        text = ""
+                    if not text.strip():
+                        # Never silently certify a partially unreadable scan as indexed.
+                        return []
+                lines = [line.strip() for line in text.splitlines() if line.strip()]
+                pages_data.append({
+                    "page_number": page.number + 1,
+                    "text": text,
+                    "section_title": lines[0][:100] if lines else f"Section Page {page.number + 1}",
+                })
         return pages_data
 
     @staticmethod
@@ -105,7 +120,7 @@ class DocumentProcessor:
         ext = file_type.lower().replace(".", "")
         if ext == "pdf":
             return cls.extract_from_pdf(file_path)
-        elif ext in ["docx", "doc"]:
+        elif ext == "docx":
             return cls.extract_from_docx(file_path)
         elif ext in ["txt", "md", "csv"]:
             return cls.extract_from_txt(file_path)

@@ -1,7 +1,5 @@
 "use client";
 
-import React from "react";
-
 interface AnimatedCheckboxProps {
   checked: boolean;
   onChange?: () => void;
@@ -13,12 +11,7 @@ interface AnimatedCheckboxProps {
  * Animated Checkbox component matching UIverse Tsiangana/tame-lionfish-36
  * with JurisNova Green-To-Heart styling and spring path draw animation.
  */
-export default function AnimatedCheckbox({
-  checked,
-  onChange,
-  id,
-  className = "",
-}: AnimatedCheckboxProps) {
+export default function AnimatedCheckbox({ checked, onChange, id, className = "" }: AnimatedCheckboxProps) {
   return (
     <div
       id={id}
@@ -34,7 +27,7 @@ export default function AnimatedCheckbox({
           viewBox="0 0 24 24"
           className="w-3.5 h-3.5"
           fill="none"
-          stroke={checked ? "#07140F" : "currentColor"}
+          stroke={checked ? "#0C1923" : "currentColor"}
           strokeWidth="3.4"
           strokeLinecap="round"
           strokeLinejoin="round"

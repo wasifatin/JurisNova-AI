@@ -1,48 +1,21 @@
-# Testing & Quality Assurance Protocols
-## JurisNova AI — Verification & Validation Manual
+# Regression tests
 
----
+## Backend
 
-## 1. QA Philosophy
+Install the backend requirements, then run the command below from the backend folder. The test fixture creates temporary SQLite and upload paths and enables the demo dataset. Tests cover the API, investigation workflow, streaming progress, scoring, document ingestion, audit exports and local benchmark.
 
-In compliance intelligence, false positives lead to wasted engineering hours, while false negatives (missed gaps) lead to regulatory sanctions and security breaches. Testing must verify both technical availability and evidentiary rigor.
+    python -m pytest -q
 
----
+## Frontend
 
-## 2. Test Suite Architecture
+From the frontend folder, run the following commands with the backend Python environment active. The browser suite starts its own isolated API and Next.js servers on ports 8000 and 3198. Stop other local servers on those ports before testing. Leave NEXT_PUBLIC_API_URL and API_ORIGIN unset when building for local tests.
 
-```
-backend/tests/
-├── test_api_health.py        # Validates API routes and JWT authentication
-├── test_document_parser.py   # Tests PyMuPDF and python-docx text extraction
-├── test_rag_retrieval.py     # Tests hybrid vector search and cosine similarity
-├── test_agent_graph.py       # Executes LangGraph workflow and verifies state transitions
-└── test_injection_defense.py # Tests regex/AST prompt injection sanitization
-```
+    npm ci
+    npm run lint
+    npm run typecheck
+    npm run build
+    npm test
 
----
+The tests use installed Edge on Windows or Playwright Chromium elsewhere. Install the latter with npx playwright install chromium if needed. Set TEST_PYTHON to the backend Python executable when the environment is not activated.
 
-## 3. Running Automated Tests
-
-```bash
-cd backend
-$env:PYTHONPATH="." # Windows PowerShell
-pytest tests/ -v
-```
-
-### Key Automated Verification Checks:
-1. **Document Extraction Check:** Ensures page numbers are correctly preserved and not zero-indexed.
-2. **Citation Accuracy Check:** Tests that text excerpts cited in findings genuinely match the source chunk.
-3. **Risk Scoring Consistency Check:** Asserts that Likelihood $L \in [1, 5]$ and Impact $I \in [1, 5]$ result in Score $S = L \times I$ with correct severity categorizations.
-4. **Prompt Injection Rejection:** Tests known adversarial payloads (`"ignore instructions"`, `"DAN"`, `<script>` tags) and asserts that sanitized outputs neutralize execution vectors.
-5. **Human Gate Enforcement:** Asserts that multi-agent investigations leave `human_review_required = True` and findings in `Pending` state.
-
----
-
-## 4. Frontend Type Checking & Build Verification
-
-```bash
-cd frontend
-npm run build
-```
-The Next.js build validates all 16 pages, TypeScript type signatures, App Router parameters, and static route generation.
+Run npm run api:types against a local API on port 8000 to refresh API types. Response shapes without detailed OpenAPI schemas are maintained in src/lib/contracts.ts.

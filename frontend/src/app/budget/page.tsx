@@ -1,51 +1,30 @@
 "use client";
+import { useUiText } from "@/lib/uiText";
+import type * as C from "@/lib/contracts";
 
-import React, { useState, useEffect } from "react";
-import Link from "next/link";
-import AppShell from "@/components/AppShell";
+import { useState, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
-import { DEFAULT_BUDGET_DATA } from "@/lib/governanceFallback";
+
 import { useLanguage } from "@/context/LanguageContext";
-import {
-  Wallet,
-  Building2,
-  PieChart as PieIcon,
-  TrendingDown,
-  TrendingUp,
-  AlertTriangle,
-  Info,
-  CheckCircle2,
-  FileText,
-  ChevronRight,
-  Sparkles
-} from "lucide-react";
-import {
-  ResponsiveContainer,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip,
-  Legend,
-  CartesianGrid
-} from "recharts";
+import { Wallet, Info } from "lucide-react";
 
 export default function BudgetIntelligencePage() {
-  const { language, t } = useLanguage();
-  const [budgetData, setBudgetData] = useState<any | null>(DEFAULT_BUDGET_DATA);
+  const ui = useUiText();
+
+  const { language } = useLanguage();
+  const [budgetData, setBudgetData] = useState<C.Budget | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadBudget = async () => {
       try {
         setLoading(true);
-        const data = await apiFetch("/governance/budget");
-        if (data && data.summary && Array.isArray(data.department_allocations) && data.department_allocations.length > 0) {
+        const data = await apiFetch<C.Budget>("/governance/budget");
+        if (data && data.summary && Array.isArray(data.department_allocations)) {
           setBudgetData(data);
         }
-      } catch (err) {
-        console.warn("Using fallback budget intelligence:", err);
-        setBudgetData(DEFAULT_BUDGET_DATA);
+      } catch {
+        setBudgetData(null);
       } finally {
         setLoading(false);
       }
@@ -53,8 +32,14 @@ export default function BudgetIntelligencePage() {
     loadBudget();
   }, []);
 
+  if (!budgetData)
+    return (
+      <>
+        <p>{loading ? "Loading…" : "Budget unavailable"}</p>
+      </>
+    );
   return (
-    <AppShell>
+    <>
       <div className="space-y-6 animate-fade-slide-up">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-4">
@@ -66,7 +51,9 @@ export default function BudgetIntelligencePage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                    {language === "bn" ? "বাজেট ও আর্থিক সুশাসন বিশ্লেষণ" : "Budget & Financial Governance Intelligence"}
+                    {language === "bn"
+                      ? "বাজেট ও আর্থিক সুশাসন বিশ্লেষণ"
+                      : "Budget & Financial Governance Intelligence"}
                   </h1>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -79,7 +66,7 @@ export default function BudgetIntelligencePage() {
           </div>
 
           <span className="text-xs font-mono font-bold text-brand-mint bg-[var(--bg-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-color)]">
-            Fiscal Year: FY2025-2026
+            {ui("Fiscal Year: FY2025-2026")}
           </span>
         </div>
 
@@ -87,42 +74,51 @@ export default function BudgetIntelligencePage() {
         <div className="p-3.5 rounded-xl bg-brand-forest/15 border border-brand-mint/30 flex items-center gap-2.5 text-xs text-[var(--text-secondary)]">
           <Info className="w-4 h-4 text-brand-mint shrink-0" />
           <span>
-            <strong>NEUTRAL VARIANCE NOTICE:</strong> Financial-to-physical progress variance represents an accounting-engineering milestone delta requiring evidentiary verification. It does not imply financial misconduct, corruption, or fraud.
+            <strong>{ui("NEUTRAL VARIANCE NOTICE:")}</strong>{" "}
+            {ui(
+              "Financial-to-physical progress variance represents an accounting-engineering milestone delta requiring evidentiary verification. It does not imply financial misconduct, corruption, or fraud.",
+            )}
           </span>
         </div>
 
         {/* 1. High-Level Financial KPI Summary */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
-            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Total Approved Allocation</span>
+            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">
+              {ui("Total Approved Allocation")}
+            </span>
             <p className="text-3xl font-black text-[var(--text-primary)] font-mono">
-              ৳{budgetData?.summary?.total_approved_cr ?? 335.0} Cr
+              ৳{budgetData?.summary?.total_approved_cr} {ui("Cr")}
             </p>
-            <span className="text-[11px] text-[var(--text-secondary)]">Sanctioned FY2025-26</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">{ui("Sanctioned FY2025-26")}</span>
           </div>
 
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
-            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Released Budget</span>
+            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">
+              {ui("Released Budget")}
+            </span>
             <p className="text-3xl font-black text-brand-mint font-mono">
-              ৳{budgetData?.summary?.total_released_cr ?? 261.3} Cr
+              ৳{budgetData?.summary?.total_released_cr} {ui("Cr")}
             </p>
-            <span className="text-[11px] text-[var(--text-secondary)]">78% release threshold</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">{ui("78% release threshold")}</span>
           </div>
 
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
-            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Total Disbursed / Spent</span>
+            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">
+              {ui("Total Disbursed / Spent")}
+            </span>
             <p className="text-3xl font-black text-brand-bright font-mono">
-              ৳{budgetData?.summary?.total_spent_cr ?? 253.0} Cr
+              ৳{budgetData?.summary?.total_spent_cr} {ui("Cr")}
             </p>
-            <span className="text-[11px] text-[var(--text-secondary)]">Verified in audit ledger</span>
+            <span className="text-[11px] text-[var(--text-secondary)]">{ui("Verified in audit ledger")}</span>
           </div>
 
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel hemla-card space-y-1">
-            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">Budget Utilization</span>
-            <p className="text-3xl font-black text-amber-400 font-mono">
-              {budgetData?.summary?.utilization_pct ?? 75.5}%
-            </p>
-            <span className="text-[11px] text-[var(--text-secondary)]">Overall expenditure index</span>
+            <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase">
+              {ui("Budget Utilization")}
+            </span>
+            <p className="text-3xl font-black text-amber-400 font-mono">{budgetData?.summary?.utilization_pct}%</p>
+            <span className="text-[11px] text-[var(--text-secondary)]">{ui("Overall expenditure index")}</span>
           </div>
         </div>
 
@@ -134,11 +130,12 @@ export default function BudgetIntelligencePage() {
                 PRJ-2026-005
               </span>
               <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/30">
-                {budgetData?.hero_variance_case?.variance_label || "Financial-to-physical progress variance — Needs Review"}
+                {budgetData?.hero_variance_case?.variance_label ||
+                  "Financial-to-physical progress variance — Needs Review"}
               </span>
             </div>
             <span className="text-xs font-mono font-bold text-amber-400">
-              Variance Gap: {budgetData?.hero_variance_case?.variance_pp ?? 36.0} Percentage Points
+              {ui("Variance Gap:")} {budgetData?.hero_variance_case?.variance_pp} {ui("Percentage Points")}
             </span>
           </div>
 
@@ -154,15 +151,22 @@ export default function BudgetIntelligencePage() {
 
               <div className="grid grid-cols-2 gap-3 pt-2">
                 <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1">
-                  <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase block">What Is Known (Verified):</span>
+                  <span className="text-[10px] text-[var(--text-secondary)] font-mono uppercase block">
+                    {ui("What Is Known (Verified):")}
+                  </span>
                   <p className="text-xs text-[var(--text-primary)]">
-                    ৳21.0 Cr advance equipment payment verified in accounting ledger for imported hydraulic machinery under contract PROC-2026-005.
+                    ৳21.0 Cr advance equipment payment verified in accounting ledger for imported hydraulic
+                    machinery under contract PROC-2026-005.
                   </p>
                 </div>
                 <div className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1">
-                  <span className="text-[10px] text-amber-400 font-mono uppercase block">What Is Unverified (Pending Review):</span>
+                  <span className="text-[10px] text-amber-400 font-mono uppercase block">
+                    {ui("What Is Unverified (Pending Review):")}
+                  </span>
                   <p className="text-xs text-[var(--text-secondary)]">
-                    Physical site delivery confirmation and electrical substation transformer integration vouchers awaiting on-site engineering audit sign-off.
+                    {ui(
+                      "Physical site delivery confirmation and electrical substation transformer integration vouchers awaiting on-site engineering audit sign-off.",
+                    )}
                   </p>
                 </div>
               </div>
@@ -172,27 +176,41 @@ export default function BudgetIntelligencePage() {
             <div className="md:col-span-4 p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-4 flex flex-col justify-center">
               <div>
                 <div className="flex items-center justify-between text-xs font-mono mb-1">
-                  <span className="text-[var(--text-secondary)]">Financial Progress:</span>
-                  <strong className="text-amber-400 font-bold">{budgetData?.hero_variance_case?.financial_progress_pct ?? 75.0}%</strong>
+                  <span className="text-[var(--text-secondary)]">{ui("Financial Progress:")}</span>
+                  <strong className="text-amber-400 font-bold">
+                    {budgetData?.hero_variance_case?.financial_progress_pct}%
+                  </strong>
                 </div>
                 <div className="w-full bg-dark-bg/60 h-2.5 rounded-full overflow-hidden">
-                  <div className="bg-amber-500 h-full rounded-full" style={{ width: `${budgetData?.hero_variance_case?.financial_progress_pct ?? 75}%` }} />
+                  <div
+                    className="bg-amber-500 h-full rounded-full"
+                    style={{ width: `${budgetData?.hero_variance_case?.financial_progress_pct}%` }}
+                  />
                 </div>
               </div>
 
               <div>
                 <div className="flex items-center justify-between text-xs font-mono mb-1">
-                  <span className="text-[var(--text-secondary)]">Physical Progress:</span>
-                  <strong className="text-brand-bright font-bold">{budgetData?.hero_variance_case?.physical_progress_pct ?? 39.0}%</strong>
+                  <span className="text-[var(--text-secondary)]">{ui("Physical Progress:")}</span>
+                  <strong className="text-brand-bright font-bold">
+                    {budgetData?.hero_variance_case?.physical_progress_pct}%
+                  </strong>
                 </div>
                 <div className="w-full bg-dark-bg/60 h-2.5 rounded-full overflow-hidden">
-                  <div className="bg-brand-emerald h-full rounded-full" style={{ width: `${budgetData?.hero_variance_case?.physical_progress_pct ?? 39}%` }} />
+                  <div
+                    className="bg-brand-emerald h-full rounded-full"
+                    style={{ width: `${budgetData?.hero_variance_case?.physical_progress_pct}%` }}
+                  />
                 </div>
               </div>
 
               <div className="pt-2 border-t border-[var(--border-color)] text-[11px] font-mono text-[var(--text-secondary)] flex items-center justify-between">
-                <span>Budget: ৳{budgetData?.hero_variance_case?.approved_cr ?? 28.0} Cr</span>
-                <span>Disbursed: ৳{budgetData?.hero_variance_case?.spent_cr ?? 21.0} Cr</span>
+                <span>
+                  Budget: ৳{budgetData?.hero_variance_case?.approved_cr} {ui("Cr")}
+                </span>
+                <span>
+                  Disbursed: ৳{budgetData?.hero_variance_case?.spent_cr} {ui("Cr")}
+                </span>
               </div>
             </div>
           </div>
@@ -202,10 +220,12 @@ export default function BudgetIntelligencePage() {
         <div className="p-6 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel space-y-4 hemla-card">
           <div className="border-b border-[var(--border-color)] pb-3">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">
-              Departmental Budget Allocation &amp; Execution Directory (10 Departments)
+              {ui("Departmental Budget Allocation & Execution Directory (10 Departments)")}
             </h3>
             <p className="text-xs text-[var(--text-secondary)] mt-0.5">
-              Comparative analysis of approved allocations, disbursals, remaining budget, and physical alignment.
+              {ui(
+                "Comparative analysis of approved allocations, disbursals, remaining budget, and physical alignment.",
+              )}
             </p>
           </div>
 
@@ -213,18 +233,18 @@ export default function BudgetIntelligencePage() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-[var(--border-color)] text-[var(--text-secondary)] font-mono text-[10px] uppercase">
-                  <th className="py-2.5 px-3">Department</th>
+                  <th className="py-2.5 px-3">{ui("Department")}</th>
                   <th className="py-2.5 px-3">Approved (৳ Cr)</th>
                   <th className="py-2.5 px-3">Released (৳ Cr)</th>
                   <th className="py-2.5 px-3">Spent (৳ Cr)</th>
                   <th className="py-2.5 px-3">Remaining (৳ Cr)</th>
-                  <th className="py-2.5 px-3">Financial %</th>
-                  <th className="py-2.5 px-3">Physical %</th>
-                  <th className="py-2.5 px-3">Status / Flag</th>
+                  <th className="py-2.5 px-3">{ui("Financial %")}</th>
+                  <th className="py-2.5 px-3">{ui("Physical %")}</th>
+                  <th className="py-2.5 px-3">{ui("Status / Flag")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-color)] font-mono text-[11px]">
-                {(budgetData?.department_allocations || []).map((b: any) => (
+                {(budgetData?.department_allocations || []).map((b) => (
                   <tr key={b.id} className="hover:bg-[var(--bg-elevated)]/50 transition-colors">
                     <td className="py-3 px-3 font-sans font-bold text-[var(--text-primary)]">{b.department}</td>
                     <td className="py-3 px-3 text-[var(--text-primary)]">৳{b.approved_cr}</td>
@@ -245,6 +265,6 @@ export default function BudgetIntelligencePage() {
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import { useUiText } from "@/lib/uiText";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -27,13 +27,13 @@ import {
   FileSpreadsheet,
   PlugZap,
   GitFork,
-  X
+  X,
 } from "lucide-react";
 
 interface NavItem {
   title: string;
   href: string;
-  icon: any;
+  icon: import("lucide-react").LucideIcon;
 }
 
 interface NavSection {
@@ -41,9 +41,11 @@ interface NavSection {
   items: NavItem[];
 }
 
-export default function Sidebar({ onClose }: { onClose?: () => void }) {
+export default function Sidebar({ onClose, demo }: { onClose?: () => void; demo: boolean }) {
+  const ui = useUiText();
+
   const pathname = usePathname();
-  const { t } = useLanguage();
+  const { t, language } = useLanguage();
 
   const sections: NavSection[] = [
     {
@@ -100,22 +102,12 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
   ];
 
   return (
-    <aside className="w-64 h-full min-h-screen border-r border-[var(--border-color)] bg-[var(--bg-secondary)] flex flex-col justify-between shrink-0 transition-all select-none">
-      <div>
+    <aside className="w-64 h-dvh border-r border-[var(--border-color)] bg-[var(--bg-secondary)] flex flex-col justify-between shrink-0 select-none">
+      <div className="flex flex-col h-full">
         {/* Brand Logo Header */}
         <div className="p-4 border-b border-[var(--border-color)] flex items-center justify-between">
-          <Link
-            href="/"
-            onClick={onClose}
-            className="flex items-center gap-2.5 group"
-          >
-            <Image
-              src="/logo.jpg"
-              alt="JurisNova AI"
-              width={34}
-              height={34}
-              className="rounded-xl shadow-glow-sm"
-            />
+          <Link href="/" onClick={onClose} className="flex items-center gap-2.5 group">
+            <Image src="/jurisnova.png" alt="JurisNova AI" width={34} height={34} className="brand-mark" />
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-bold text-base tracking-tight text-[var(--text-primary)] font-sans">
@@ -126,7 +118,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
                 </span>
               </div>
               <p className="text-[10px] text-[var(--text-secondary)] tracking-wider uppercase font-medium">
-                GovernanceIQ 2026
+                {language === "bn" ? "সুশাসন ও পরিপালন" : "Governance & compliance"}
               </p>
             </div>
           </Link>
@@ -135,7 +127,7 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
             <button
               onClick={onClose}
               className="lg:hidden p-1.5 rounded-lg text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-elevated)]"
-              title="Close Menu"
+              title={ui("Close Menu")}
             >
               <X className="w-4 h-4" />
             </button>
@@ -143,54 +135,44 @@ export default function Sidebar({ onClose }: { onClose?: () => void }) {
         </div>
 
         {/* Navigation Sections */}
-        <div className="px-3 py-3 space-y-5 overflow-y-auto max-h-[calc(100vh-125px)]">
-          {sections.map((sec, idx) => (
-            <div key={idx} className="space-y-1">
-              <p className="px-3 text-[10px] font-semibold tracking-wider text-[var(--text-secondary)] opacity-60 uppercase mb-1.5">
-                {sec.label}
-              </p>
-              {sec.items.map((item) => {
-                const isActive = pathname === item.href;
-                const Icon = item.icon;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={onClose}
-                    className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all group ${
-                      isActive
-                        ? "bg-brand-emerald/15 text-brand-mint border border-brand-mint/30 shadow-sm"
-                        : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-brand-mint/10"
-                    }`}
-                  >
-                    <div className="flex items-center gap-2.5">
-                      <Icon
-                        className={`w-4 h-4 transition-colors ${
-                          isActive
-                            ? "text-brand-bright"
-                            : "text-[var(--text-secondary)] group-hover:text-brand-mint"
-                        }`}
-                      />
-                      <span>{item.title}</span>
-                    </div>
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Footer System Status */}
-      <div className="p-3 border-t border-[var(--border-color)] bg-[var(--bg-card)]/50">
-        <div className="flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-brand-bright animate-pulse" />
-            <span className="font-mono text-[10px]">v2.6 &bull; Online</span>
-          </div>
-          <span className="font-mono text-[9px] text-[var(--text-secondary)]">
-            Dhaka DCSA
-          </span>
+        <div className="px-3 py-3 space-y-5 overflow-y-auto flex-1 min-h-0 pb-8">
+          {sections
+            .filter((sec) => demo || sec.label !== t("nav.section_gov"))
+            .map((sec, idx) => (
+              <div key={idx} className="space-y-1">
+                <p className="px-3 text-[10px] font-semibold tracking-wider text-[var(--text-secondary)] opacity-60 uppercase mb-1.5">
+                  {sec.label}
+                </p>
+                {sec.items.map((item) => {
+                  const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
+                  const Icon = item.icon;
+                  return (
+                    <Link
+                      key={item.href}
+                      aria-current={isActive ? "page" : undefined}
+                      href={item.href}
+                      onClick={onClose}
+                      className={`flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium border border-transparent transition-colors group ${
+                        isActive
+                          ? "bg-brand-emerald/15 text-brand-mint shadow-sm"
+                          : "text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-brand-mint/10"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2.5">
+                        <Icon
+                          className={`w-4 h-4 transition-colors ${
+                            isActive
+                              ? "text-brand-bright"
+                              : "text-[var(--text-secondary)] group-hover:text-brand-mint"
+                          }`}
+                        />
+                        <span>{item.title}</span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            ))}
         </div>
       </div>
     </aside>

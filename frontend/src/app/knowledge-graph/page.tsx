@@ -1,7 +1,8 @@
 "use client";
+import { useUiText } from "@/lib/uiText";
+import type * as C from "@/lib/contracts";
 
 import React, { useEffect, useState } from "react";
-import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
 import { GitFork, RefreshCw, ShieldCheck, Sparkles, Filter, ArrowRight } from "lucide-react";
 
@@ -17,63 +18,65 @@ const NODE_COLORS: Record<string, string> = {
 };
 
 export default function KnowledgeGraphPage() {
-  const [graph, setGraph] = useState<any>(null);
+  const ui = useUiText();
+
+  const [graph, setGraph] = useState<C.Graph | null>(null);
   const [nodeTypeFilter, setNodeTypeFilter] = useState<string>("ALL");
   const [provFilter, setProvFilter] = useState<string>("ALL");
-  const [selectedNode, setSelectedNode] = useState<any>(null);
+  const [selectedNode, setSelectedNode] = useState<C.Graph["nodes"][number] | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [syncing, setSyncing] = useState<boolean>(false);
 
-  const loadGraph = async () => {
+  const loadGraph = React.useCallback(async () => {
     setLoading(true);
     try {
       const params = new URLSearchParams();
       if (nodeTypeFilter !== "ALL") params.set("node_type", nodeTypeFilter);
       if (provFilter !== "ALL") params.set("provenance", provFilter);
-      const data = await apiFetch(`/knowledge-graph${params.toString() ? `?${params.toString()}` : ""}`);
+      const data = await apiFetch<C.Graph>(`/knowledge-graph${params.toString() ? `?${params.toString()}` : ""}`);
       setGraph(data);
-      if (data?.nodes?.length > 0 && !selectedNode) {
-        setSelectedNode(data.nodes[0]);
-      }
+      setSelectedNode((prev) => data.nodes.find((n) => n.id === prev?.id) ?? data.nodes[0] ?? null);
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
     }
-  };
+  }, [nodeTypeFilter, provFilter]);
 
   useEffect(() => {
     loadGraph();
-  }, [nodeTypeFilter, provFilter]);
+  }, [loadGraph]);
 
   const handleSync = async () => {
     setSyncing(true);
     try {
-      await apiFetch("/knowledge-graph/sync", { method: "POST" });
+      await apiFetch<unknown>("/knowledge-graph/sync", { method: "POST" });
       await loadGraph();
     } finally {
       setSyncing(false);
     }
   };
 
-  const nodesMap = new Map<string, any>((graph?.nodes || []).map((n: any) => [n.id, n]));
+  const nodesMap = new Map<string, C.Graph["nodes"][number]>((graph?.nodes || []).map((n) => [n.id, n]));
   const connectedEdges = selectedNode
-    ? (graph?.edges || []).filter((e: any) => e.source === selectedNode.id || e.target === selectedNode.id)
+    ? (graph?.edges || []).filter((e) => e.source === selectedNode.id || e.target === selectedNode.id)
     : [];
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6 max-w-7xl mx-auto">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-5">
           <div>
             <div className="flex items-center gap-2">
               <GitFork className="w-5 h-5 text-brand-bright" />
               <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-                Justice Knowledge Graph & Provenance Explorer
+                {ui("Evidence map")}
               </h1>
             </div>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
-              Provenance-preserving legal graph: Regulation → Obligation → Policy → Evidence → Finding → Risk → Remediation.
+              {ui(
+                "Provenance-preserving legal graph: Regulation → Obligation → Policy → Evidence → Finding → Risk → Remediation.",
+              )}
             </p>
           </div>
 
@@ -90,24 +93,26 @@ export default function KnowledgeGraphPage() {
         {/* Summary & Filters */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
-            <p className="text-[11px] text-[var(--text-secondary)]">Total Entities (Nodes)</p>
+            <p className="text-[11px] text-[var(--text-secondary)]">{ui("Total Entities (Nodes)")}</p>
             <p className="text-xl font-bold text-[var(--text-primary)]">{graph?.summary?.total_nodes ?? 0}</p>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)]">
-            <p className="text-[11px] text-[var(--text-secondary)]">Total Relationships (Edges)</p>
+            <p className="text-[11px] text-[var(--text-secondary)]">{ui("Total Relationships (Edges)")}</p>
             <p className="text-xl font-bold text-[var(--text-primary)]">{graph?.summary?.total_edges ?? 0}</p>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-emerald-500/30">
             <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
-              <ShieldCheck className="w-3.5 h-3.5" /> Verified Relationships
+              <ShieldCheck className="w-3.5 h-3.5" /> {ui("Verified Relationships")}
             </p>
             <p className="text-xl font-bold text-[var(--text-primary)]">{graph?.summary?.verified_edges ?? 0}</p>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-amber-500/30">
             <p className="text-[11px] text-amber-400 font-semibold flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5" /> AI-Inferred Relationships
+              <Sparkles className="w-3.5 h-3.5" /> {ui("AI-Inferred Relationships")}
             </p>
-            <p className="text-xl font-bold text-[var(--text-primary)]">{graph?.summary?.ai_inferred_edges ?? 0}</p>
+            <p className="text-xl font-bold text-[var(--text-primary)]">
+              {graph?.summary?.ai_inferred_edges ?? 0}
+            </p>
           </div>
         </div>
 
@@ -119,9 +124,20 @@ export default function KnowledgeGraphPage() {
             onChange={(e) => setNodeTypeFilter(e.target.value)}
             className="px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
           >
-            <option value="ALL">All Entity Types</option>
-            {["Regulation", "Obligation", "Organization", "Policy", "Evidence", "Finding", "Risk", "Remediation"].map((t) => (
-              <option key={t} value={t}>{t}</option>
+            <option value="ALL">{ui("All Entity Types")}</option>
+            {[
+              "Regulation",
+              "Obligation",
+              "Organization",
+              "Policy",
+              "Evidence",
+              "Finding",
+              "Risk",
+              "Remediation",
+            ].map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
             ))}
           </select>
 
@@ -130,9 +146,9 @@ export default function KnowledgeGraphPage() {
             onChange={(e) => setProvFilter(e.target.value)}
             className="px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)]"
           >
-            <option value="ALL">All Provenance Tiers</option>
-            <option value="verified">Verified Only</option>
-            <option value="ai_inferred">AI-Inferred Only</option>
+            <option value="ALL">{ui("All Provenance Tiers")}</option>
+            <option value="verified">{ui("Verified Only")}</option>
+            <option value="ai_inferred">{ui("AI-Inferred Only")}</option>
           </select>
         </div>
 
@@ -140,15 +156,17 @@ export default function KnowledgeGraphPage() {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
           <div className="lg:col-span-7 p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-brand-mint">
-              Knowledge Graph Nodes ({graph?.nodes?.length || 0})
+              {ui("Knowledge Graph Nodes (")}
+              {graph?.nodes?.length || 0})
             </h2>
             {loading ? (
-              <p className="text-xs text-[var(--text-secondary)]">Loading Justice Knowledge Graph...</p>
+              <p className="text-xs text-[var(--text-secondary)]">{ui("Loading Justice Knowledge Graph...")}</p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[540px] overflow-y-auto pr-1">
-                {(graph?.nodes || []).map((n: any) => {
+                {(graph?.nodes || []).map((n) => {
                   const active = selectedNode?.id === n.id;
-                  const badgeStyle = NODE_COLORS[n.node_type] || "border-[var(--border-color)] bg-[var(--bg-elevated)]";
+                  const badgeStyle =
+                    NODE_COLORS[n.node_type] || "border-[var(--border-color)] bg-[var(--bg-elevated)]";
                   return (
                     <button
                       key={n.id}
@@ -175,7 +193,9 @@ export default function KnowledgeGraphPage() {
                       </div>
                       <p className="text-xs font-semibold text-[var(--text-primary)] line-clamp-2">{n.label}</p>
                       {n.jurisdiction && (
-                        <p className="text-[10px] text-[var(--text-secondary)] mt-1">Jurisdiction: {n.jurisdiction}</p>
+                        <p className="text-[10px] text-[var(--text-secondary)] mt-1">
+                          {ui("Jurisdiction:")} {n.jurisdiction}
+                        </p>
                       )}
                     </button>
                   );
@@ -186,15 +206,17 @@ export default function KnowledgeGraphPage() {
 
           <div className="lg:col-span-5 p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-4">
             <h2 className="text-xs font-bold uppercase tracking-wider text-brand-mint">
-              Entity Provenance & Relationship Inspector
+              {ui("Entity Provenance & Relationship Inspector")}
             </h2>
             {selectedNode ? (
               <div className="space-y-4">
                 <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-2">
                   <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-mono uppercase text-brand-bright">{selectedNode.node_type}</span>
+                    <span className="text-[10px] font-mono uppercase text-brand-bright">
+                      {selectedNode.node_type}
+                    </span>
                     <span className="text-[10px] font-mono text-[var(--text-secondary)]">
-                      Provenance: {selectedNode.provenance}
+                      {ui("Provenance:")} {selectedNode.provenance}
                     </span>
                   </div>
                   <h3 className="text-sm font-bold text-[var(--text-primary)]">{selectedNode.label}</h3>
@@ -202,18 +224,31 @@ export default function KnowledgeGraphPage() {
                     <p className="text-xs text-[var(--text-secondary)]">{selectedNode.label_bn}</p>
                   )}
                   <div className="text-[11px] text-[var(--text-secondary)] space-y-0.5 pt-1">
-                    {selectedNode.jurisdiction && <div>Jurisdiction: {selectedNode.jurisdiction}</div>}
-                    {selectedNode.authority_tier && <div>Authority Tier: {selectedNode.authority_tier}</div>}
-                    {selectedNode.source_ref && <div>Source Ref: {selectedNode.source_ref}</div>}
+                    {selectedNode.jurisdiction && (
+                      <div>
+                        {ui("Jurisdiction:")} {selectedNode.jurisdiction}
+                      </div>
+                    )}
+                    {selectedNode.authority_tier && (
+                      <div>
+                        {ui("Authority Tier:")} {selectedNode.authority_tier}
+                      </div>
+                    )}
+                    {selectedNode.source_ref && (
+                      <div>
+                        {ui("Source Ref:")} {selectedNode.source_ref}
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="space-y-2">
                   <p className="text-[11px] font-bold uppercase text-[var(--text-secondary)]">
-                    Connected Edges ({connectedEdges.length})
+                    {ui("Connected Edges (")}
+                    {connectedEdges.length})
                   </p>
                   <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-                    {connectedEdges.map((e: any) => {
+                    {connectedEdges.map((e) => {
                       const src = nodesMap.get(e.source);
                       const tgt = nodesMap.get(e.target);
                       return (
@@ -230,7 +265,9 @@ export default function KnowledgeGraphPage() {
                               {e.relation_type}
                             </span>
                             <span className="text-[10px] font-semibold">
-                              {e.provenance === "verified" ? "Verified" : `AI-Inferred (${Math.round((e.confidence || 0.8) * 100)}%)`}
+                              {e.provenance === "verified"
+                                ? "Verified"
+                                : `AI-Inferred (${Math.round((e.confidence ?? 0) * 100)}%)`}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-primary)]">
@@ -245,11 +282,13 @@ export default function KnowledgeGraphPage() {
                 </div>
               </div>
             ) : (
-              <p className="text-xs text-[var(--text-secondary)]">Select a node to inspect its provenance and relationships.</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {ui("Select a node to inspect its provenance and relationships.")}
+              </p>
             )}
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

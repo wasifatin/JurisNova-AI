@@ -20,9 +20,6 @@ def seed_justice_knowledge_layer():
     db = SessionLocal()
 
     try:
-        org = db.query(Organization).filter(Organization.id == "org-acme-fintech-01").first() or db.query(Organization).first()
-        org_id = org.id if org else None
-
         # 1. Enrich existing seeded regulatory sources with authority, URL, freshness, and translations
         source_updates = {
             "BB-ICT-2023": {
@@ -260,7 +257,7 @@ def seed_justice_knowledge_layer():
             existing_src = db.query(RegulatorySource).filter(RegulatorySource.code == s_data["code"]).first()
             if not existing_src:
                 reqs_list = s_data.pop("reqs")
-                src = RegulatorySource(organization_id=org_id, **s_data)
+                src = RegulatorySource(organization_id=None, **s_data)
                 db.add(src)
                 db.flush()
                 for r_data in reqs_list:

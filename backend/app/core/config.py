@@ -1,6 +1,8 @@
 import os
+import secrets
+from pathlib import Path
 from typing import List, Union
-from pydantic import ConfigDict, field_validator
+from pydantic import ConfigDict, Field, field_validator, model_validator
 from pydantic_settings import BaseSettings
 
 
@@ -12,7 +14,7 @@ class Settings(BaseSettings):
     DEBUG: bool = True
 
     # Security
-    SECRET_KEY: str = "jurisnova_super_secret_jwt_encryption_key_ai_builders_2026_governanceiq"
+    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_urlsafe(48), repr=False)
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440  # 24 hours
     ALLOW_DEMO_AUTH_FALLBACK: bool = True
@@ -27,7 +29,32 @@ class Settings(BaseSettings):
     LLM_MODEL: str = "gemini-2.0-flash"
     OPENAI_MODEL: str = "gpt-4o-mini"
     EMBEDDING_MODEL: str = "text-embedding-004"
-    DEMO_MODE: bool = True
+    DEMO_MODE: bool = False
+    EXTERNAL_INDEX_WORKER: bool = False
+    INDEX_LEASE_SECONDS: int = Field(default=600, ge=30)
+    TESSDATA_PREFIX: str = str(Path(__file__).resolve().parents[2] / "tessdata")
+    OCR_LANGUAGES: str = "eng+ben"
+    OCR_REQUIRED: bool = False
+
+    @property
+    def production(self):
+        return self.ENVIRONMENT.lower() in {"prod", "production"}
+
+    @model_validator(mode="after")
+    def validate_runtime(self):
+        if self.production:
+            if self.DEMO_MODE or self.DEBUG or self.ALLOW_DEMO_AUTH_FALLBACK:
+                raise ValueError("Disable demo, demo authentication and debug in production")
+            if "SECRET_KEY" not in self.model_fields_set or len(self.SECRET_KEY) < 32 or self.SECRET_KEY.startswith(("jurisnova_", "replace-with-")) or len(set(self.SECRET_KEY)) < 10:
+                raise ValueError("Supply a dedicated production signing key")
+            if not self.EXTERNAL_INDEX_WORKER or not self.OCR_REQUIRED:
+                raise ValueError("Production requires a dedicated worker and OCR")
+            if any(not origin.startswith("https://") or "*" in origin for origin in self.CORS_ORIGINS):
+                raise ValueError("Use explicit HTTPS origins or an empty list for same-origin deployment")
+            providers = {"local": True, "gemini": self.GEMINI_API_KEY.strip(), "openai": self.OPENAI_API_KEY.strip()}
+            if not providers.get(self.LLM_PROVIDER.lower()):
+                raise ValueError("Select local or supply credentials for the configured provider")
+        return self
 
     # MCP Server & Client Configuration
     MCP_ENABLED: bool = True
@@ -63,7 +90,7 @@ class Settings(BaseSettings):
             return [i.strip() for i in v.split(",") if i.strip()]
         elif isinstance(v, list):
             return v
-        return ["*"]
+        raise ValueError("Expected a list of origins or hosts")
 
     model_config = ConfigDict(
         env_file=".env",

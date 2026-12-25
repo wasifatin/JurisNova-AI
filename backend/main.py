@@ -1,12 +1,15 @@
-import os
+import time
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.staticfiles import StaticFiles
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
+from app.services.document_processor import DocumentProcessor
 
 from app.core.config import settings
-from app.core.database import engine, Base, ensure_schema_columns
-from app.db.seed import seed_database
+from app.models.all_models import WorkerHeartbeat, Organization
+from app.core.database import engine, Base, SessionLocal, ensure_schema_columns
+from app.db.seed import seed_database, seed_reference_data
 from app.db.governance_seed import seed_governance_data
 from app.db.knowledge_seed import seed_justice_knowledge_layer
 from app.services.llm_provider import LLMProviderService
@@ -50,10 +53,21 @@ mcp_asgi_wrapper = DynamicMCPASGIApp()
 @asynccontextmanager
 async def lifespan(fastapi_app: FastAPI):
     print("[*] Starting JurisNova AI Justice Intelligence Platform...")
+    if settings.OCR_REQUIRED and not DocumentProcessor.ocr_available():
+        raise RuntimeError("Missing OCR language data")
     Base.metadata.create_all(bind=engine)
     ensure_schema_columns()
-    seed_database()
-    seed_governance_data()
+    if settings.production:
+        with SessionLocal() as db:
+            if db.get(Organization, "org-acme-fintech-01"):
+                raise RuntimeError("Use a separate production database without demo data")
+    if settings.DEMO_MODE:
+        seed_database()
+        seed_governance_data()
+    else:
+        with SessionLocal() as db:
+            seed_reference_data(db)
+            db.commit()
     seed_justice_knowledge_layer()
 
     if settings.MCP_ENABLED:
@@ -79,24 +93,20 @@ app = FastAPI(
         "JurisNova AI: Evidence-First, Interoperable, Multilingual Justice Intelligence Platform "
         "with Official MCP Server & Multi-Agent LangGraph Orchestration."
     ),
-    docs_url="/docs",
-    redoc_url="/redoc",
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
+    docs_url=None if settings.production else "/docs",
+    redoc_url=None if settings.production else "/redoc",
+    openapi_url=None if settings.production else f"{settings.API_V1_STR}/openapi.json",
     lifespan=lifespan,
 )
 
 # CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origin_regex=r"https?://.*",
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-# Ensure upload directory exists
-os.makedirs(settings.UPLOAD_DIR, exist_ok=True)
-app.mount("/static/uploads", StaticFiles(directory=settings.UPLOAD_DIR), name="uploads")
 
 # Include Routers under API v1
 api_v1 = settings.API_V1_STR
@@ -118,6 +128,23 @@ app.include_router(mcp_explorer_router, prefix=api_v1)
 app.include_router(kg_router, prefix=api_v1)
 
 
+@app.get("/ready")
+@app.get("/api/v1/ready")
+def readiness():
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+            worker = db.get(WorkerHeartbeat, "index")
+            worker_ok = not settings.EXTERNAL_INDEX_WORKER or bool(worker and time.time() - worker.last_seen < 45)
+        ocr_ok = DocumentProcessor.ocr_available()
+        ready = worker_ok and (ocr_ok or not settings.OCR_REQUIRED)
+        return JSONResponse({"ready": ready, "worker": worker_ok, "ocr": ocr_ok},
+                            status_code=200 if ready else 503)
+    except Exception:
+        return JSONResponse({"ready": False}, status_code=503)
+
+
+@app.get("/api/v1/health")
 @app.get("/health")
 def health_check():
     runtime = LLMProviderService.get_active_runtime_info()

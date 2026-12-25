@@ -1,35 +1,28 @@
 "use client";
+import { InterfaceLabel } from "@/lib/uiText";
+import { useUiText } from "@/lib/uiText";
+import { useLanguage } from "@/context/LanguageContext";
+import type * as C from "@/lib/contracts";
 
-import React, { useEffect, useState } from "react";
-import AppShell from "@/components/AppShell";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
-import {
-  Bot,
-  Layers,
-  Network,
-  ShieldCheck,
-  FileText,
-  BookOpen,
-  BarChart3,
-  CheckCircle2,
-  Clock,
-  ChevronDown,
-  ChevronRight,
-  Sparkles
-} from "lucide-react";
+import { Bot, Layers, Network, ShieldCheck, FileText, BookOpen, BarChart3, Clock } from "lucide-react";
 
 export default function AgentsActivityPage() {
-  const [runs, setRuns] = useState<any[]>([]);
-  const [selectedRun, setSelectedRun] = useState<any>(null);
+  const ui = useUiText();
+
+  const bn = useLanguage().language === "bn";
+  const [runs, setRuns] = useState<C.AgentRun[]>([]);
+  const [selectedRun, setSelectedRun] = useState<C.AgentRun | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
     const loadRuns = async () => {
       try {
-        const data = await apiFetch("/agents/runs");
+        const data = await apiFetch<C.AgentRun[]>("/agents/runs");
         setRuns(data);
         if (data.length > 0) {
-          const firstRun = await apiFetch(`/agents/runs/${data[0].id}`);
+          const firstRun = await apiFetch<C.AgentRun>(`/agents/runs/${data[0].id}`);
           setSelectedRun(firstRun);
         }
       } catch (e) {
@@ -43,7 +36,7 @@ export default function AgentsActivityPage() {
 
   const handleSelectRun = async (runId: string) => {
     try {
-      const run = await apiFetch(`/agents/runs/${runId}`);
+      const run = await apiFetch<C.AgentRun>(`/agents/runs/${runId}`);
       setSelectedRun(run);
     } catch (e) {
       console.error(e);
@@ -56,24 +49,29 @@ export default function AgentsActivityPage() {
     { name: "Control Mapping Agent", role: "Gap Identifier & Alignment Classifier", icon: Network },
     { name: "Risk Assessment Agent", role: "1-5 Likelihood x Impact Calculator", icon: BarChart3 },
     { name: "Remediation Agent", role: "Corrective Action & SLA Planner", icon: Layers },
-    { name: "Independent Verification Agent", role: "Adversarial Citation & Anti-Hallucination", icon: ShieldCheck },
+    {
+      name: "Independent Verification Agent",
+      role: "Adversarial Citation & Anti-Hallucination",
+      icon: ShieldCheck,
+    },
   ];
 
   return (
-    <AppShell>
+    <>
+      {loading && <p role="status">Loading… / লোড হচ্ছে…</p>}
       <div className="space-y-6 max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              Multi-Agent Architecture & Execution Traces
+              {bn ? "এজেন্টের কার্যক্রম ও ইতিহাস" : "Agent activity"}
             </h1>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
-              LangGraph State Orchestrator • 6 Autonomous Collaborative Agents • Observable Thoughts & Actions.
+              {ui("Follow each stage of a review and inspect the evidence behind it.")}
             </p>
           </div>
           <span className="text-xs font-semibold px-3 py-1 rounded-full bg-brand-forest/20 text-brand-mint border border-brand-mint/20 self-start sm:self-auto">
-            LangGraph StateGraph Engine
+            {ui("LangGraph StateGraph Engine")}
           </span>
         </div>
 
@@ -104,7 +102,10 @@ export default function AgentsActivityPage() {
           <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-brand-mint flex items-center gap-2">
               <Clock className="w-4 h-4 text-brand-bright" />
-              <span>Execution Runs ({runs.length})</span>
+              <span>
+                {ui("Execution Runs (")}
+                {runs.length})
+              </span>
             </h2>
 
             <div className="space-y-2 max-h-[500px] overflow-y-auto pr-1">
@@ -122,17 +123,16 @@ export default function AgentsActivityPage() {
                   >
                     <div className="flex items-center justify-between mb-1">
                       <span className="text-[10px] font-bold uppercase text-brand-mint">
-                        {r.status}
+                        <InterfaceLabel value={r.status} />
                       </span>
                       <span className="text-[10px] font-mono text-[var(--text-secondary)]">
-                        {r.latency_ms}ms
+                        {r.latency_ms}
+                        {ui("ms")}
                       </span>
                     </div>
-                    <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
-                      {r.workflow_name}
-                    </p>
+                    <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{r.workflow_name}</p>
                     <p className="text-[10px] text-[var(--text-secondary)] mt-1">
-                      Verification: {Math.round(r.verification_score * 100)}%
+                      {ui("Verification:")} {Math.round(r.verification_score * 100)}%
                     </p>
                   </button>
                 );
@@ -146,23 +146,22 @@ export default function AgentsActivityPage() {
               <>
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[var(--border-color)] pb-3">
                   <div>
-                    <h3 className="text-sm font-bold text-[var(--text-primary)]">
-                      {selectedRun.workflow_name}
-                    </h3>
+                    <h3 className="text-sm font-bold text-[var(--text-primary)]">{selectedRun.workflow_name}</h3>
                     <p className="text-xs text-[var(--text-secondary)]">
-                      ID: {selectedRun.id} • Latency: {selectedRun.latency_ms}ms
+                      {ui("ID:")} {selectedRun.id} {ui("• Latency:")} {selectedRun.latency_ms}
+                      {ui("ms")}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono text-brand-mint bg-brand-forest/30 px-2.5 py-1 rounded-full border border-brand-mint/30">
-                      Evidentiary Score: {Math.round(selectedRun.verification_score * 100)}%
+                      {ui("Evidentiary Score:")} {Math.round(selectedRun.verification_score * 100)}%
                     </span>
                   </div>
                 </div>
 
                 <div className="space-y-3 max-h-[500px] overflow-y-auto pr-2">
-                  {(selectedRun.messages || []).map((msg: any) => (
+                  {(selectedRun.messages || []).map((msg) => (
                     <div
                       key={msg.id}
                       className="p-3.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-1.5"
@@ -173,24 +172,23 @@ export default function AgentsActivityPage() {
                           {msg.agent_name}
                         </span>
                         <span className="font-mono text-[10px] uppercase text-[var(--text-secondary)] bg-[var(--bg-card)] px-2 py-0.5 rounded">
-                          {msg.message_type} • Step #{msg.step_order}
+                          {msg.message_type} {ui("• Step #")}
+                          {msg.step_order}
                         </span>
                       </div>
-                      <p className="text-xs text-[var(--text-primary)] leading-relaxed">
-                        {msg.content}
-                      </p>
+                      <p className="text-xs text-[var(--text-primary)] leading-relaxed">{msg.content}</p>
                     </div>
                   ))}
                 </div>
               </>
             ) : (
               <div className="text-center py-12 text-xs text-[var(--text-secondary)]">
-                Select an execution run to inspect its step-by-step trace.
+                {ui("Select an execution run to inspect its step-by-step trace.")}
               </div>
             )}
           </div>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

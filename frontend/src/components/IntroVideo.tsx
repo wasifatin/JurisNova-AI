@@ -1,66 +1,68 @@
 "use client";
-
-import React, { useEffect, useState, useRef, useCallback } from "react";
+import { useEffect, useRef } from "react";
+import Image from "next/image";
+import { ArrowRight } from "lucide-react";
+import { useLanguage } from "@/context/LanguageContext";
+import { useTheme } from "@/context/ThemeContext";
 
 export default function IntroVideo({ onComplete }: { onComplete: () => void }) {
-  const videoRef = useRef<HTMLVideoElement>(null);
-  const [phase, setPhase] = useState<"playing" | "fading">("playing");
-
-  const handleEnd = useCallback(() => {
-    setPhase("fading");
-    setTimeout(() => {
-      onComplete();
-    }, 600);
-  }, [onComplete]);
-
+  const video = useRef<HTMLVideoElement>(null);
+  const done = useRef(onComplete);
+  const { language } = useLanguage();
+  const { theme } = useTheme();
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-
-    // Start playback immediately
-    video.play().catch(() => {
-      // If browser blocks autoplay, gracefully complete
-      onComplete();
-    });
-
-    video.addEventListener("ended", handleEnd);
-
-    return () => {
-      video.removeEventListener("ended", handleEnd);
-    };
-  }, [handleEnd, onComplete]);
-
-  const handleSkip = () => {
-    const video = videoRef.current;
-    if (video) {
-      video.pause();
+    done.current = onComplete;
+  }, [onComplete]);
+  useEffect(() => {
+    const clip = video.current;
+    if (!clip || matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      done.current();
+      return;
     }
-    handleEnd();
-  };
-
+    let active = true;
+    const finish = () => {
+      if (active) {
+        active = false;
+        done.current();
+      }
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") finish();
+    };
+    const timeout = window.setTimeout(finish, 20000);
+    window.addEventListener("keydown", escape);
+    clip.onended = clip.onerror = finish;
+    clip.play().catch(finish);
+    return () => {
+      active = false;
+      clearTimeout(timeout);
+      window.removeEventListener("keydown", escape);
+      clip.onended = clip.onerror = null;
+      clip.pause();
+    };
+  }, []);
   return (
-    <div
-      onClick={handleSkip}
-      title="Click anywhere to continue"
-      className={`fixed inset-0 z-[9999] flex items-center justify-center cursor-pointer transition-all duration-700 ${
-        phase === "fading" ? "opacity-0 scale-105 pointer-events-none" : "opacity-100 scale-100"
-      }`}
-      style={{ backgroundColor: "#07140F" }}
-    >
-      {/* Background ambient lighting matching prototype */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-brand-emerald/15 rounded-full blur-[160px] pointer-events-none" />
-
-      {/* Pure, Clean Fullscreen Video Player - No Duration Line, No Overlays */}
-      <div className="relative w-full h-full flex items-center justify-center overflow-hidden">
-        <video
-          ref={videoRef}
-          src="/intro.mp4"
-          muted
-          playsInline
-          preload="auto"
-          className="w-full h-full object-contain md:object-cover"
-        />
-      </div>
-    </div>
+    <button type="button" autoFocus onClick={onComplete} className="intro">
+      <svg width="0" height="0" aria-hidden="true">
+        <filter id="intro-palette" colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            type="matrix"
+            values={
+              theme === "light"
+                ? "0 -.79 -.13 0 .965  0 -.48 -.15 0 .965  0 -.56 -.065 0 .945  0 0 0 1 0"
+                : ".37 .03 .36 0 .047  .07 .72 .06 0 .098  .07 .48 .24 0 .137  0 0 0 1 0"
+            }
+          />
+        </filter>
+      </svg>
+      <video ref={video} src="/intro.mp4" muted playsInline preload="auto" aria-hidden="true" />
+      <span>
+        <Image alt="" width={34} height={34} src="/jurisnova.png" />
+        JurisNova AI
+      </span>
+      <strong>
+        {language === "bn" ? "ড্যাশবোর্ডে যান" : "Continue to dashboard"} <ArrowRight size={17} />
+      </strong>
+    </button>
   );
 }

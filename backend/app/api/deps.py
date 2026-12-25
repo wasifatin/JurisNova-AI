@@ -37,7 +37,7 @@ def get_current_user(
         return user
 
     # Controlled demo fallback only when no credentials were sent and demo fallback is enabled
-    if settings.ALLOW_DEMO_AUTH_FALLBACK:
+    if settings.DEMO_MODE and settings.ALLOW_DEMO_AUTH_FALLBACK:
         fallback_user = db.query(User).filter(User.email == "fatinwasi321@jurisnova.ai").first()
         if not fallback_user:
             fallback_user = db.query(User).first()
@@ -77,9 +77,6 @@ def get_current_org(
     if current_user.memberships:
         return current_user.memberships[0].organization
 
-    org = db.query(Organization).first()
-    if org:
-        return org
 
     raise HTTPException(
         status_code=status.HTTP_404_NOT_FOUND,

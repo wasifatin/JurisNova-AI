@@ -1,0 +1,6 @@
+The English and Bengali models come from the [Tesseract fast model collection](https://github.com/tesseract-ocr/tessdata_fast/tree/4.1.0), release 4.1.0. See LICENSE for Apache 2.0 terms.
+
+SHA-256 checksums
+
+    31163084c279aaebd376216f0c3d5c17ad4b5fee8db49dae79c20000b5de5964  ben.traineddata
+    7d4322bd2a7749724879683fc3912cb542f19906c83bcc1a52132556427170b2  eng.traineddata

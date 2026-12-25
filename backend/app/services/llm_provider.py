@@ -70,14 +70,14 @@ class LLMProviderService:
             if runtime["provider"] == "google_gemini":
                 url = (
                     f"https://generativelanguage.googleapis.com/v1beta/models/"
-                    f"{settings.LLM_MODEL}:generateContent?key={settings.GEMINI_API_KEY}"
+                    f"{settings.LLM_MODEL}:generateContent"
                 )
                 payload = {
                     "systemInstruction": {"parts": [{"text": system_prompt}]},
                     "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
                     "generationConfig": {"temperature": 0.1, "responseMimeType": "application/json"},
                 }
-                res = httpx.post(url, json=payload, timeout=timeout_seconds)
+                res = httpx.post(url, headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json=payload, timeout=timeout_seconds)
                 latency_ms = int((time.perf_counter() - started) * 1000)
                 if res.status_code == 200:
                     body = res.json()
@@ -89,6 +89,8 @@ class LLMProviderService:
                     )
                     usage = body.get("usageMetadata", {})
                     parsed = cls._try_parse_json(text)
+                    if not isinstance(parsed, dict) or not parsed:
+                        raise ValueError("Provider returned no structured result")
                     return {
                         "success": True,
                         "provider": "google_gemini",
@@ -122,6 +124,8 @@ class LLMProviderService:
                     text = body["choices"][0]["message"]["content"]
                     usage = body.get("usage", {})
                     parsed = cls._try_parse_json(text)
+                    if not isinstance(parsed, dict) or not parsed:
+                        raise ValueError("Provider returned no structured result")
                     return {
                         "success": True,
                         "provider": "openai",

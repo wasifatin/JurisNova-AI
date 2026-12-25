@@ -21,9 +21,11 @@
 
 ---
 
+See the [deployment guide](DEPLOYMENT.md) for the single-host release, durable indexing, English and Bengali OCR, and end-to-end checks. Review [operating limits](KNOWN_LIMITATIONS.md) before deployment.
+
 ## Overview
 
-**JurisNova AI** is a production-grade, evidence-first, multi-agent governance intelligence platform built for the **GovernanceIQ** track at **AI Builders World Congress 2026**.
+**JurisNova AI** is an evidence-first, multi-agent governance intelligence platform built for the **GovernanceIQ** track at **AI Builders World Congress 2026**.
 
 It is NOT a generic legal chatbot. JurisNova AI is an enterprise decision-support system that:
 
@@ -148,11 +150,12 @@ source venv/bin/activate
 
 pip install -r requirements.txt
 
-# Seed the database
-$env:PYTHONPATH="."          # Windows PowerShell
-# export PYTHONPATH="."      # macOS / Linux
-
-python app/db/seed.py
+# Optional local demo with synthetic data in a separate database
+# PowerShell
+$env:DEMO_MODE="True"
+$env:DATABASE_URL="sqlite:///./jurisnova-demo.db"
+# macOS / Linux
+# export DEMO_MODE=True DATABASE_URL=sqlite:///./jurisnova-demo.db
 
 # Start the API server
 python -m uvicorn main:app --host 0.0.0.0 --port 8000
@@ -169,6 +172,8 @@ npm run dev
 ```
 
 Application running at `http://localhost:3000`
+
+By default the backend loads the regulatory catalog only. Set DEMO_MODE=True for the sample workspace. Keep demo and real databases separate. Turning demo mode off does not remove existing data. Set API_ORIGIN at build time to use another backend through the Next.js proxy.
 
 ### 4 — Demo Sign-In Credentials
 
@@ -211,14 +216,7 @@ Use the one-click sign-in tiles on the login screen, or enter manually:
 
 ## Evaluation Benchmarks
 
-| Metric | Score |
-|:---|:---:|
-| Retrieval Precision@K | 92.5% |
-| Citation Accuracy | 96.8% |
-| Faithfulness Score | 94.6% |
-| Compliance Gap Detection F1 | 91.4% |
-| Prompt Injection Defense | 100% |
-| Multi-Agent Latency (avg) | ~1,840 ms |
+The deterministic benchmark covers 50 scenarios. [Evaluation methodology](./EVALUATION.md) explains why top-three hit rate and precision differ. Live model behavior requires separate evaluation.
 
 Run the benchmark suite:
 
@@ -245,7 +243,7 @@ print(json.dumps(EvaluationBenchmark.run_benchmark(), indent=2))
 | [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) | Hemla "Green To Heart" tokens and styling standards |
 | [SECURITY.md](./SECURITY.md) | Security controls, RBAC, and prompt defense |
 | [DATA_LIFECYCLE.md](./DATA_LIFECYCLE.md) | Document ingestion, chunking, retention, and deletion |
-| [EVALUATION.md](./EVALUATION.md) | 40-scenario evaluation benchmark methodology |
+| [EVALUATION.md](./EVALUATION.md) | 50-scenario evaluation benchmark methodology |
 | [KNOWN_LIMITATIONS.md](./KNOWN_LIMITATIONS.md) | Honest engineering limitations and roadmap |
 
 ---

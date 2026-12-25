@@ -14,11 +14,11 @@ interface LanguageContextType {
 const translations: Record<Language, Record<string, string>> = {
   en: {
     // Navigation Sections
-    "nav.section_exec": "EXECUTIVE INTELLIGENCE",
-    "nav.section_gov": "PUBLIC SECTOR GOVERNANCE",
-    "nav.section_knowledge": "KNOWLEDGE & EVIDENCE",
+    "nav.section_exec": "Overview",
+    "nav.section_gov": "Public services",
+    "nav.section_knowledge": "Sources & evidence",
     "nav.section_risk": "RISK & REMEDIATION",
-    "nav.section_agents": "AI MULTI-AGENT ENGINE",
+    "nav.section_agents": "AI tools",
     "nav.section_audit": "AUDIT & GOVERNANCE",
 
     // Navigation Items
@@ -94,35 +94,35 @@ const translations: Record<Language, Record<string, string>> = {
   },
   bn: {
     // Navigation Sections
-    "nav.section_exec": "নির্বাহী বুদ্ধিমত্তা",
+    "nav.section_exec": "এক নজরে",
     "nav.section_gov": "সরকারি সেবা ও সুশাসন",
-    "nav.section_knowledge": "জ্ঞান ও প্রমাণাগার",
+    "nav.section_knowledge": "তথ্যসূত্র ও প্রমাণ",
     "nav.section_risk": "ঝুঁকি ও প্রতিকার",
-    "nav.section_agents": "এআই মাল্টি-এজেন্ট ইঞ্জিন",
+    "nav.section_agents": "এআই সরঞ্জাম",
     "nav.section_audit": "নিরীক্ষা ও পরিচালনা",
 
     // Navigation Items
     "nav.dashboard": "নির্বাহী ড্যাশবোর্ড",
-    "nav.investigation_lab": "তদন্ত গবেষণাগার",
+    "nav.investigation_lab": "নতুন তদন্ত",
     "nav.governance_twin": "সুশাসন ডিজিটাল টুইন",
     "nav.signals": "সুশাসন সংকেত",
     "nav.citizen_insights": "নাগরিক সেবা বিশ্লেষণ",
     "nav.projects": "প্রকল্প ও বাস্তবায়ন",
     "nav.procurement": "ক্রয় ও চুক্তি নজরদারি",
     "nav.budget": "বাজেট বিশ্লেষণ",
-    "nav.actions": "অ্যাকশন সেন্টার",
+    "nav.actions": "করণীয়",
     "nav.reports": "নির্বাহী প্রতিবেদন",
-    "nav.documents": "নথিপত্র ভান্ডার",
-    "nav.regulatory": "নিয়ন্ত্রক হাব",
-    "nav.findings": "অনুপালন ফলাফল",
-    "nav.risks": "ঝুঁকি গোয়েন্দা",
-    "nav.remediation": "প্রতিকার কর্মপ্রবাহ",
+    "nav.documents": "নথির সংগ্রহ",
+    "nav.regulatory": "বিধিমালা",
+    "nav.findings": "যাচাইয়ের ফলাফল",
+    "nav.risks": "ঝুঁকি বিশ্লেষণ",
+    "nav.remediation": "সংশোধনের কাজ",
     "nav.assistant": "সুশাসন সহকারী",
-    "nav.agents": "এজেন্ট ট্রেস হিস্ট্রি",
+    "nav.agents": "এজেন্টের কার্যক্রম",
     "nav.mcp": "MCP প্রোটোকল এক্সপ্লোরার",
-    "nav.knowledge_graph": "জাস্টিস নলেজ গ্রাফ",
-    "nav.audits": "অডিট ট্রেইল ও পিডিএফ",
-    "nav.settings": "সংস্থা সেটিংস",
+    "nav.knowledge_graph": "আইনি সম্পর্কচিত্র",
+    "nav.audits": "নিরীক্ষা ও প্রতিবেদন",
+    "nav.settings": "প্রতিষ্ঠানের সেটিংস",
 
     // Header & Global
     "header.organization": "ঢাকা সিটি সার্ভিসেস অথরিটি",
@@ -171,7 +171,7 @@ const translations: Record<Language, Record<string, string>> = {
     "label.search_placeholder": "ওয়ার্ড, প্রকল্প বা বিভাগ দ্বারা অনুসন্ধান করুন...",
     "label.filter": "ফিল্টার",
     "label.all": "সব",
-  }
+  },
 };
 
 const LanguageContext = createContext<LanguageContextType>({
@@ -190,6 +190,10 @@ export const LanguageProvider = ({ children }: { children: React.ReactNode }) =>
       setLanguageState(saved);
     }
   }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = language;
+  }, [language]);
 
   const setLanguage = (lang: Language) => {
     setLanguageState(lang);

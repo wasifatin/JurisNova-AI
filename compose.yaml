@@ -1,0 +1,53 @@
+x-backend: &backend
+  build: ./backend
+  restart: unless-stopped
+  environment:
+    ENVIRONMENT: production
+    DEBUG: "false"
+    DEMO_MODE: "false"
+    ALLOW_DEMO_AUTH_FALLBACK: "false"
+    EXTERNAL_INDEX_WORKER: "true"
+    OCR_REQUIRED: "true"
+    SECRET_KEY: "${JURISNOVA_SIGNING_KEY:?Set a persistent random JURISNOVA_SIGNING_KEY}"
+    DATABASE_URL: sqlite:////data/jurisnova.db
+    UPLOAD_DIR: /data/uploads
+    CORS_ORIGINS: "[]"
+    LLM_PROVIDER: "${LLM_PROVIDER:-local}"
+    GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
+    OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+    LLM_MODEL: "${LLM_MODEL:-gemini-2.0-flash}"
+    OPENAI_MODEL: "${OPENAI_MODEL:-gpt-4o-mini}"
+    EMBEDDING_MODEL: "${EMBEDDING_MODEL:-text-embedding-004}"
+  volumes:
+    - records:/data
+
+services:
+  api:
+    <<: *backend
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=4)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.index_worker"]
+    stop_grace_period: 90s
+    depends_on:
+      api:
+        condition: service_healthy
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/v1/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+volumes:
+  records:

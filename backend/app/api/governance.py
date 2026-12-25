@@ -22,7 +22,15 @@ from app.models.governance_models import (
 )
 from app.api.deps import get_current_user
 
-router = APIRouter(prefix="/governance", tags=["Public Sector Governance Intelligence"])
+from app.core.config import settings
+
+
+def require_governance_demo():
+    if not settings.DEMO_MODE:
+        raise HTTPException(status_code=404, detail="Synthetic governance data is available only in demo mode")
+
+
+router = APIRouter(prefix="/governance", dependencies=[Depends(require_governance_demo)], tags=["Public Sector Governance Intelligence"])
 
 def compute_sha256(content: str) -> str:
     return hashlib.sha256(content.encode("utf-8")).hexdigest()
@@ -227,6 +235,7 @@ def get_governance_signal_detail(signal_id: str, db: Session = Depends(get_db)):
 def create_investigation_from_signal(
     signal_id: str,
     payload: Dict[str, Any] = Body(default={}),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     signal = db.query(GovernanceSignal).filter(
@@ -252,7 +261,7 @@ def create_investigation_from_signal(
         related_wards=signal.affected_wards,
         priority=signal.priority,
         status="New",
-        assigned_to=payload.get("assigned_to") or "Md. Tanvir Hossain",
+        assigned_to=payload.get("assigned_to") or user.full_name,
         assigned_role="Super Administrator & Chief Governance Inspector",
         due_date=now_dt + timedelta(days=14),
         completion_criteria=(
@@ -295,9 +304,9 @@ def create_investigation_from_signal(
         event_id=f"EVT-GOV-{db.query(GovernanceAuditLog).count() + 1:04d}",
         entity_type="INVESTIGATION",
         entity_id=inv.id,
-        actor_id="usr-super-admin-01",
-        actor_name="Md. Tanvir Hossain",
-        actor_role="Super Administrator",
+        actor_id=user.id,
+        actor_name=user.full_name,
+        actor_role=user.system_role,
         event_type="INVESTIGATION_CREATED",
         timestamp=now_dt,
         details={"investigation_code": inv.investigation_code, "signal_code": signal.signal_code},
@@ -700,6 +709,7 @@ def list_governance_investigations(
 def update_investigation_action(
     action_id: str,
     payload: Dict[str, Any] = Body(...),
+    user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     inv = db.query(GovernanceInvestigation).filter(
@@ -718,8 +728,8 @@ def update_investigation_action(
     if "comment" in payload and payload["comment"]:
         new_comments = list(inv.comments or [])
         new_comments.append({
-            "author": payload.get("author", "Governance Reviewer"),
-            "role": payload.get("role", "Auditor"),
+            "author": user.full_name,
+            "role": user.system_role,
             "timestamp": now_dt.isoformat(),
             "text": payload["comment"]
         })
@@ -728,7 +738,7 @@ def update_investigation_action(
         new_approvals = list(inv.approval_history or [])
         new_approvals.append({
             "step": payload["approval"].get("step", "Review Step"),
-            "approved_by": payload["approval"].get("by", "Authorized Inspector"),
+            "approved_by": user.full_name,
             "status": payload["approval"].get("status", "Approved"),
             "timestamp": now_dt.isoformat()
         })
@@ -747,9 +757,9 @@ def update_investigation_action(
         event_id=f"EVT-GOV-{db.query(GovernanceAuditLog).count() + 1:04d}",
         entity_type="INVESTIGATION",
         entity_id=inv.id,
-        actor_id="usr-compliance-off-01",
-        actor_name="Fatin Sharhad",
-        actor_role="Compliance Officer",
+        actor_id=user.id,
+        actor_name=user.full_name,
+        actor_role=user.system_role,
         event_type="STATUS_CHANGED",
         timestamp=now_dt,
         details={"from_status": old_status, "to_status": inv.status},
@@ -812,10 +822,10 @@ def compile_executive_governance_brief(db: Session = Depends(get_db)):
         "governance_health_score": health_data["governance_health_score"],
         "governance_health_label": health_data["score_label"],
         "kpis": {
-            "total_grievances": db.query(CitizenComplaint).count() or 1500,
-            "active_capital_projects": db.query(PublicProject).count() or 20,
-            "tracked_procurements": db.query(PublicProcurement).count() or 15,
-            "active_investigations": db.query(GovernanceInvestigation).count() or 1,
+            "total_grievances": db.query(CitizenComplaint).count(),
+            "active_capital_projects": db.query(PublicProject).count(),
+            "tracked_procurements": db.query(PublicProcurement).count(),
+            "active_investigations": db.query(GovernanceInvestigation).count(),
         },
         "metrics_breakdown": health_data["kpis"],
         "emerging_signals_count": len(signals),

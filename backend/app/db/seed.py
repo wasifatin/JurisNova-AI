@@ -14,6 +14,119 @@ from app.models.all_models import (
     PromptTemplate, AuditLog, EvaluationRun
 )
 
+def seed_reference_data(db):
+    # 3. Regulatory Sources
+    print("[+] Seeding Regulatory Knowledge Hub (Bangladesh + International)...")
+    reg_bb = RegulatorySource(
+        id="reg-bb-ict-2023",
+        organization_id=None,
+        title="Bangladesh Bank ICT Security Guidelines v3.0",
+        code="BB-ICT-2023",
+        jurisdiction="Bangladesh",
+        issuing_authority="Bangladesh Bank (Central Bank of Bangladesh)",
+        publication_date="2023-05-15",
+        effective_date="2023-11-01",
+        version="3.0",
+        category="Banking Cybersecurity & Operational Governance",
+        description="Official regulatory directives for scheduled banks, financial institutions, and payment service providers in Bangladesh.",
+        is_synthetic=False
+    )
+    reg_gdpr = RegulatorySource(
+        id="reg-eu-gdpr-2016",
+        organization_id=None,
+        title="EU General Data Protection Regulation (GDPR)",
+        code="GDPR-2016/679",
+        jurisdiction="European Union / Global",
+        issuing_authority="European Parliament and Council",
+        publication_date="2016-04-27",
+        effective_date="2018-05-25",
+        version="2016/679",
+        category="Data Protection & Privacy",
+        description="Comprehensive data protection framework regulating personal data processing and privacy rights.",
+        is_synthetic=False
+    )
+    reg_iso = RegulatorySource(
+        id="reg-iso-27001-2022",
+        organization_id=None,
+        title="ISO/IEC 27001:2022 Information Security Management",
+        code="ISO-27001-2022",
+        jurisdiction="Global",
+        issuing_authority="International Organization for Standardization",
+        publication_date="2022-10-25",
+        effective_date="2022-10-25",
+        version="2022",
+        category="Information Security Architecture",
+        description="Global standard providing the specification for an information security management system (ISMS).",
+        is_synthetic=False
+    )
+    for source in (reg_bb, reg_gdpr, reg_iso):
+        if not db.get(RegulatorySource, source.id):
+            db.add(source)
+    db.flush()
+    # 4. Mandatory Requirements
+    reqs = [
+        Requirement(
+            id="req-bb-ict-01",
+            source_id=reg_bb.id,
+            req_code="BB-ICT-3.2",
+            title="Mandatory Transaction & Audit Log Retention",
+            description="Banks and financial institutions must retain all electronic transaction logs, administrative access records, and audit trails in an immutable format for a minimum of six (6) years.",
+            domain="Data Retention & Integrity",
+            severity="Critical"
+        ),
+        Requirement(
+            id="req-bb-ict-02",
+            source_id=reg_bb.id,
+            req_code="BB-ICT-4.1",
+            title="Multi-Factor Authentication for Privileged Access",
+            description="Multi-factor authentication (MFA) utilizing hardware tokens, cryptographic keys, or biometric verification must be enforced for all administrative and remote console sessions.",
+            domain="Access Control",
+            severity="Critical"
+        ),
+        Requirement(
+            id="req-bb-ict-03",
+            source_id=reg_bb.id,
+            req_code="BB-ICT-7.4",
+            title="Immediate Cyber Incident Notification to Bangladesh Bank",
+            description="Any significant cybersecurity incident impacting financial operations or customer confidentiality must be formally reported to Bangladesh Bank BGD e-GOV CIRT within 24 hours of confirmation.",
+            domain="Incident Response",
+            severity="High"
+        ),
+        Requirement(
+            id="req-bb-ict-04",
+            source_id=reg_bb.id,
+            req_code="BB-ICT-8.3",
+            title="Cryptographic Protection of Financial Data in Transit and at Rest",
+            description="Financial transactions, customer PII, and cryptographic keys must be encrypted using approved strong algorithms (AES-256, TLS 1.3). Deprecated protocols like TLS 1.0/1.1 are strictly prohibited.",
+            domain="Cryptographic Safeguards",
+            severity="Critical"
+        ),
+        Requirement(
+            id="req-gdpr-01",
+            source_id=reg_gdpr.id,
+            req_code="GDPR-Art17",
+            title="Right to Erasure ('Right to be Forgotten')",
+            description="The data subject shall have the right to obtain from the controller the erasure of personal data without undue delay where the data is no longer necessary or consent is withdrawn.",
+            domain="Privacy & Data Subject Rights",
+            severity="High"
+        ),
+        Requirement(
+            id="req-iso-01",
+            source_id=reg_iso.id,
+            req_code="ISO27001-A8.10",
+            title="Information Deletion & Secure Disposal",
+            description="Information stored in information systems, devices or in any other storage media shall be deleted when no longer required in accordance with topic-specific policy on access control.",
+            domain="Information Asset Lifecycle",
+            severity="Medium"
+        )
+    ]
+    for req in reqs:
+        if not db.get(Requirement, req.id):
+            db.add(req)
+    db.flush()
+    return reqs
+
+
 def seed_database():
     print("[+] Initializing database tables...")
     Base.metadata.create_all(bind=engine)
@@ -78,112 +191,7 @@ def seed_database():
             OrganizationMember(user_id=auditor_user.id, organization_id=org.id, role="Lead Auditor"),
         ])
 
-        # 3. Regulatory Sources
-        print("[+] Seeding Regulatory Knowledge Hub (Bangladesh + International)...")
-        reg_bb = RegulatorySource(
-            id="reg-bb-ict-2023",
-            organization_id=org.id,
-            title="Bangladesh Bank ICT Security Guidelines v3.0",
-            code="BB-ICT-2023",
-            jurisdiction="Bangladesh",
-            issuing_authority="Bangladesh Bank (Central Bank of Bangladesh)",
-            publication_date="2023-05-15",
-            effective_date="2023-11-01",
-            version="3.0",
-            category="Banking Cybersecurity & Operational Governance",
-            description="Official regulatory directives for scheduled banks, financial institutions, and payment service providers in Bangladesh.",
-            is_synthetic=False
-        )
-        reg_gdpr = RegulatorySource(
-            id="reg-eu-gdpr-2016",
-            organization_id=org.id,
-            title="EU General Data Protection Regulation (GDPR)",
-            code="GDPR-2016/679",
-            jurisdiction="European Union / Global",
-            issuing_authority="European Parliament and Council",
-            publication_date="2016-04-27",
-            effective_date="2018-05-25",
-            version="2016/679",
-            category="Data Protection & Privacy",
-            description="Comprehensive data protection framework regulating personal data processing and privacy rights.",
-            is_synthetic=False
-        )
-        reg_iso = RegulatorySource(
-            id="reg-iso-27001-2022",
-            organization_id=org.id,
-            title="ISO/IEC 27001:2022 Information Security Management",
-            code="ISO-27001-2022",
-            jurisdiction="Global",
-            issuing_authority="International Organization for Standardization",
-            publication_date="2022-10-25",
-            effective_date="2022-10-25",
-            version="2022",
-            category="Information Security Architecture",
-            description="Global standard providing the specification for an information security management system (ISMS).",
-            is_synthetic=False
-        )
-        db.add_all([reg_bb, reg_gdpr, reg_iso])
-        db.flush()
-
-        # 4. Mandatory Requirements
-        reqs = [
-            Requirement(
-                id="req-bb-ict-01",
-                source_id=reg_bb.id,
-                req_code="BB-ICT-3.2",
-                title="Mandatory Transaction & Audit Log Retention",
-                description="Banks and financial institutions must retain all electronic transaction logs, administrative access records, and audit trails in an immutable format for a minimum of six (6) years.",
-                domain="Data Retention & Integrity",
-                severity="Critical"
-            ),
-            Requirement(
-                id="req-bb-ict-02",
-                source_id=reg_bb.id,
-                req_code="BB-ICT-4.1",
-                title="Multi-Factor Authentication for Privileged Access",
-                description="Multi-factor authentication (MFA) utilizing hardware tokens, cryptographic keys, or biometric verification must be enforced for all administrative and remote console sessions.",
-                domain="Access Control",
-                severity="Critical"
-            ),
-            Requirement(
-                id="req-bb-ict-03",
-                source_id=reg_bb.id,
-                req_code="BB-ICT-7.4",
-                title="Immediate Cyber Incident Notification to Bangladesh Bank",
-                description="Any significant cybersecurity incident impacting financial operations or customer confidentiality must be formally reported to Bangladesh Bank BGD e-GOV CIRT within 24 hours of confirmation.",
-                domain="Incident Response",
-                severity="High"
-            ),
-            Requirement(
-                id="req-bb-ict-04",
-                source_id=reg_bb.id,
-                req_code="BB-ICT-8.3",
-                title="Cryptographic Protection of Financial Data in Transit and at Rest",
-                description="Financial transactions, customer PII, and cryptographic keys must be encrypted using approved strong algorithms (AES-256, TLS 1.3). Deprecated protocols like TLS 1.0/1.1 are strictly prohibited.",
-                domain="Cryptographic Safeguards",
-                severity="Critical"
-            ),
-            Requirement(
-                id="req-gdpr-01",
-                source_id=reg_gdpr.id,
-                req_code="GDPR-Art17",
-                title="Right to Erasure ('Right to be Forgotten')",
-                description="The data subject shall have the right to obtain from the controller the erasure of personal data without undue delay where the data is no longer necessary or consent is withdrawn.",
-                domain="Privacy & Data Subject Rights",
-                severity="High"
-            ),
-            Requirement(
-                id="req-iso-01",
-                source_id=reg_iso.id,
-                req_code="ISO27001-A8.10",
-                title="Information Deletion & Secure Disposal",
-                description="Information stored in information systems, devices or in any other storage media shall be deleted when no longer required in accordance with topic-specific policy on access control.",
-                domain="Information Asset Lifecycle",
-                severity="Medium"
-            )
-        ]
-        db.add_all(reqs)
-        db.flush()
+        reqs = seed_reference_data(db)
 
         # 5. Internal Policy Documents
         print("[+] Seeding Internal Policy Documents & Text Extraction Chunks...")
@@ -345,7 +353,7 @@ def seed_database():
             title="Q4 2026 Bangladesh Bank ICT & GDPR Unified Compliance Audit",
             scope_jurisdiction="Bangladesh Bank ICT Guidelines & EU GDPR",
             status="completed",
-            overall_score=78.5,
+            overall_score=62.5,
             total_requirements=4,
             compliant_count=2,
             partial_count=1,
@@ -549,7 +557,7 @@ def seed_database():
             workflow_name="Compliance Investigation Workflow",
             status="completed",
             input_params={"policy_scope": "Data Retention & Privileged Access", "regulatory_source": "BB-ICT-2023"},
-            output_data={"overall_score": 78.5, "status": "ready_for_review"},
+            output_data={"overall_score": 62.5, "status": "ready_for_review"},
             verification_score=0.96,
             latency_ms=2340,
             started_at=datetime.now(timezone.utc) - timedelta(hours=3),
@@ -679,30 +687,6 @@ def seed_database():
             )
         ]
         db.add_all(audit_entries)
-
-        # 14. Evaluation Benchmark Run
-        print("[+] Seeding AI Evaluation Benchmark Record...")
-        eval_run = EvaluationRun(
-            total_scenarios=40,
-            precision_at_k=0.925,
-            citation_accuracy=0.968,
-            faithfulness_score=0.946,
-            gap_detection_f1=0.914,
-            risk_consistency=0.950,
-            avg_latency_ms=1840,
-            token_usage_avg=2840,
-            pass_rate=95.0,
-            results_json={
-                "retrieval_tested": 10,
-                "gap_detection_tested": 10,
-                "risk_matrix_tested": 10,
-                "prompt_injection_tested": 10,
-                "injection_rejection_rate": "100%",
-                "cost_per_audit": "$0.0042"
-            },
-            methodology="Comprehensive 40-scenario benchmark evaluating Precision@K, Citation Accuracy, Faithfulness, Gap Detection F1, and Prompt Injection Defense."
-        )
-        db.add(eval_run)
 
         db.commit()
         print("[SUCCESS] Database successfully seeded with enterprise GRC data!")

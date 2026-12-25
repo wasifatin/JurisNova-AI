@@ -1,0 +1,10 @@
+*
+!app/
+!scripts/
+!main.py
+!requirements.txt
+!constraints.txt
+!tessdata/
+**/__pycache__
+**/.env*
+**/*.db

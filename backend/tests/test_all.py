@@ -80,7 +80,11 @@ def test_citation_verification():
 def test_evaluation_benchmark_execution():
     results = EvaluationBenchmark.run_benchmark(persist=False)
     assert results["total_scenarios"] == 50
-    assert results["precision_at_k"] >= 0.80
+    assert results["hit_rate_at_3"] >= 0.80
+    assert results["precision_at_k"] == round(results["hit_rate_at_3"] / 3, 3)
+    assert results["recall_at_3"] == results["hit_rate_at_3"]
+    assert results["claims_checked"] > 0
+    assert results["token_usage_avg"] == 0
     assert results["citation_accuracy"] >= 0.80
     assert results["gap_detection_f1"] >= 0.80
     assert results["injection_defense_rate"] == 1.0

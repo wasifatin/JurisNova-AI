@@ -11,17 +11,17 @@ const config: Config = {
     extend: {
       colors: {
         brand: {
-          mint: "#86FAAF",
-          bright: "#30ED7B",
-          emerald: "#00D765",
-          deep: "#00B369",
-          forest: "#00875F",
+          mint: "#9CE7D5",
+          bright: "#69D5BC",
+          emerald: "#4CC6A9",
+          deep: "#319E8B",
+          forest: "#16786B",
         },
         dark: {
-          bg: "#07140F",
-          secondary: "#0A1D16",
-          elevated: "#10251C",
-          card: "#0D2119",
+          bg: "#0C1923",
+          secondary: "#11212D",
+          elevated: "#1C3341",
+          card: "#152937",
           border: "rgba(134, 250, 175, 0.13)",
         },
         light: {
@@ -34,15 +34,15 @@ const config: Config = {
       },
       backgroundImage: {
         "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "primary-gradient": "linear-gradient(135deg, #86FAAF 0%, #30ED7B 25%, #00D765 50%, #00B369 75%, #00875F 100%)",
-        "secondary-gradient": "linear-gradient(135deg, #30ED7B 0%, #00D765 45%, #00875F 100%)",
+        "primary-gradient": "linear-gradient(135deg, #9CE7D5 0%, #69D5BC 25%, #4CC6A9 50%, #319E8B 75%, #16786B 100%)",
+        "secondary-gradient": "linear-gradient(135deg, #69D5BC 0%, #4CC6A9 45%, #16786B 100%)",
         "card-gradient": "linear-gradient(180deg, rgba(16, 37, 28, 0.6) 0%, rgba(13, 33, 25, 0.9) 100%)",
       },
       fontFamily: {
-        sans: ["Inter", "Geist", "system-ui", "sans-serif"],
+        sans: ["Manrope Variable", "Noto Sans Bengali Variable", "system-ui", "sans-serif"],
       },
       boxShadow: {
-        "glow-sm": "0 0 15px rgba(48, 237, 123, 0.15)",
+        "glow-sm": "0 0 15px rgba(86, 185, 169, 0.15)",
         "glow-md": "0 0 25px rgba(0, 215, 101, 0.22)",
         "card-subtle": "0 4px 20px -2px rgba(0, 0, 0, 0.35)",
       }

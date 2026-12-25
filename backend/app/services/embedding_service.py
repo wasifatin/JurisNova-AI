@@ -18,7 +18,7 @@ class EmbeddingService:
         Creates a deterministic 384-dimensional normalized vector based on sub-word n-grams,
         term frequencies, and positional characteristics. Enables realistic vector similarity search offline.
         """
-        words = re.findall(r'\b[a-zA-Z0-9_\-]{2,}\b', text.lower())
+        words = re.findall(r'[a-zA-Z0-9_\u0980-\u09FF\-]{2,}', text.lower())
         vec = [0.0] * cls.DIMENSION
 
         if not words:
@@ -51,11 +51,11 @@ class EmbeddingService:
     @classmethod
     def generate_embedding(cls, text: str) -> List[float]:
         # If API keys are present and not in explicit offline demo mode, external embedding can be invoked
-        if settings.GEMINI_API_KEY and not settings.DEMO_MODE:
+        if settings.LLM_PROVIDER.lower() == "gemini" and settings.GEMINI_API_KEY and not settings.DEMO_MODE:
             try:
                 import httpx
-                url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.EMBEDDING_MODEL}:embedContent?key={settings.GEMINI_API_KEY}"
-                res = httpx.post(url, json={"content": {"parts": [{"text": text[:2000]}]}}, timeout=8.0)
+                url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.EMBEDDING_MODEL}:embedContent"
+                res = httpx.post(url, headers={"x-goog-api-key": settings.GEMINI_API_KEY}, json={"content": {"parts": [{"text": text[:2000]}]}}, timeout=8.0)
                 if res.status_code == 200:
                     vals = res.json().get("embedding", {}).get("values", [])
                     if vals:

@@ -90,12 +90,12 @@ Retrieves live aggregated metrics derived from persisted database records.
 ## 3. Document Intelligence & Ingestion
 
 ### `POST /documents/upload`
-Uploads and indexes policy documents using PyMuPDF / python-docx.
+Accepts PDF, DOCX, TXT and Markdown. Set the multipart field defer_indexing=true to queue extraction and poll GET /documents/{id}. Only indexed records are searchable. Empty files end in FAILED or OCR_REQUIRED.
 * **Request:** Multipart form data (`file`, `title`, `category`).
 * **Response:** `200 OK` Document record with page and chunk counts.
 
 ### `GET /documents`
-Lists all indexed documents for the authenticated organization.
+Lists all document records for the authenticated organization.
 
 ### `GET /documents/{id}/chunks`
 Lists all extracted semantic chunks with exact page numbers, section headers, and token counts.
@@ -122,7 +122,7 @@ Performs vector semantic search over regulatory obligations.
 ## 5. Compliance Gap Analyzer & Investigation
 
 ### `POST /compliance/investigate`
-**SIGNATURE FEATURE:** Triggers the multi-agent LangGraph workflow.
+Requests with an unknown regulatory source return 404. Use the Accept header application/x-ndjson to receive stage events and a final result or error. The default JSON response waits for completion.
 * **Request:**
 ```json
 {
@@ -137,12 +137,11 @@ Performs vector semantic search over regulatory obligations.
 Lists compliance findings with optional filters (`status_filter`, `review_status`).
 
 ### `PATCH /compliance/findings/{id}/review`
-Enforces human authorization workflow.
+The server records the current reviewer. Nonblank notes are required. Use override_status only with an Overridden decision.
 * **Request:**
 ```json
 {
   "human_review_status": "Approved",
-  "human_reviewer": "Sarah Jenkins",
   "human_review_notes": "Audited against production S3 Object Lock configuration.",
   "override_status": null
 }
@@ -203,10 +202,10 @@ Answers compliance queries with grounded primary citations.
 ## 9. Audit Trails & Formal PDF Reports
 
 ### `GET /audits/logs`
-Returns immutable audit logs.
+Returns recorded activity for this organization.
 
 ### `GET /audits/export/pdf`
-Streams an executive PDF audit report built via ReportLab (`Content-Type: application/pdf`).
+Provide assessment_id to export one assessment or omit it to export the latest. Missing assessments return 404. The response contains an assessment PDF (`Content-Type: application/pdf`).
 
 ---
 

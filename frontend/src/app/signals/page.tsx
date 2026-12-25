@@ -1,46 +1,35 @@
 "use client";
+import { InterfaceLabel } from "@/lib/uiText";
+import { useUiText } from "@/lib/uiText";
+import type * as C from "@/lib/contracts";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
-import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
-import { DEFAULT_GOVERNANCE_SIGNALS } from "@/lib/governanceFallback";
+
 import { useLanguage } from "@/context/LanguageContext";
-import {
-  Activity,
-  Flame,
-  Search,
-  Filter,
-  ShieldAlert,
-  ChevronRight,
-  Sparkles,
-  MapPin,
-  Building2,
-  Calendar,
-  Layers,
-  TrendingDown,
-  Info
-} from "lucide-react";
+import { Activity, Search, ChevronRight, MapPin, Building2, Info } from "lucide-react";
 
 export default function GovernanceSignalsPage() {
-  const { language, t } = useLanguage();
-  const [signals, setSignals] = useState<any[]>(DEFAULT_GOVERNANCE_SIGNALS);
+  const ui = useUiText();
+
+  const { language } = useLanguage();
+  const [signals, setSignals] = useState<C.SignalList>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedSeverity, setSelectedSeverity] = useState("ALL");
-  const [selectedWard, setSelectedWard] = useState("ALL");
+  const [selectedWard] = useState("ALL");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const loadSignals = async () => {
       try {
         setLoading(true);
-        const data = await apiFetch("/governance/signals");
-        if (Array.isArray(data) && data.length > 0) {
+        const data = await apiFetch<C.SignalList>("/governance/signals");
+        if (Array.isArray(data)) {
           setSignals(data);
         }
-      } catch (err) {
-        console.warn("Using fallback governance signals:", err);
-        setSignals(DEFAULT_GOVERNANCE_SIGNALS);
+      } catch {
+        setSignals([]);
       } finally {
         setLoading(false);
       }
@@ -61,7 +50,8 @@ export default function GovernanceSignalsPage() {
   });
 
   return (
-    <AppShell>
+    <>
+      {loading && <p role="status">Loading… / লোড হচ্ছে…</p>}
       <div className="space-y-6 animate-fade-slide-up">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-4">
@@ -73,7 +63,7 @@ export default function GovernanceSignalsPage() {
               <div>
                 <div className="flex items-center gap-2">
                   <h1 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
-                    {language === "bn" ? "সমন্বিত সুশাসন সংকেতসমূহ" : "Unified Governance Signals"}
+                    {language === "bn" ? "সুশাসনের সংকেত" : "Governance signals"}
                   </h1>
                 </div>
                 <p className="text-xs text-[var(--text-secondary)] mt-0.5">
@@ -87,7 +77,7 @@ export default function GovernanceSignalsPage() {
 
           <div className="flex items-center gap-3">
             <span className="text-xs font-mono font-bold text-brand-mint bg-[var(--bg-elevated)] px-3 py-1.5 rounded-lg border border-[var(--border-color)]">
-              {filteredSignals.length} Active Signals Detected
+              {filteredSignals.length} {ui("Active Signals Detected")}
             </span>
           </div>
         </div>
@@ -96,20 +86,20 @@ export default function GovernanceSignalsPage() {
         <div className="p-3.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-[var(--text-secondary)]">
           <div className="flex items-center gap-2">
             <Info className="w-4 h-4 text-brand-mint shrink-0" />
-            <span>Deterministic Risk Severity Scale:</span>
+            <span>{ui("Deterministic Risk Severity Scale:")}</span>
           </div>
           <div className="flex items-center gap-4 text-[11px] font-mono">
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded bg-red-500" /> Critical (76-100)
+              <span className="w-2.5 h-2.5 rounded bg-red-500" /> {ui("Critical (76-100)")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded bg-amber-500" /> High (51-75)
+              <span className="w-2.5 h-2.5 rounded bg-amber-500" /> {ui("High (51-75)")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded bg-yellow-500" /> Medium (26-50)
+              <span className="w-2.5 h-2.5 rounded bg-yellow-500" /> {ui("Medium (26-50)")}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded bg-brand-bright" /> Low (0-25)
+              <span className="w-2.5 h-2.5 rounded bg-brand-bright" /> {ui("Low (0-25)")}
             </span>
           </div>
         </div>
@@ -138,7 +128,7 @@ export default function GovernanceSignalsPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search signal code, keyword, topic..."
+              placeholder={ui("Search signal code, keyword, topic...")}
               className="w-full pl-9 pr-3 py-2 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand-mint/50"
             />
           </div>
@@ -152,8 +142,8 @@ export default function GovernanceSignalsPage() {
               sig.severity === "Critical"
                 ? "bg-red-500/20 text-red-300 border-red-500/40"
                 : sig.severity === "High"
-                ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
-                : "bg-yellow-500/20 text-yellow-300 border-yellow-500/40";
+                  ? "bg-amber-500/20 text-amber-300 border-amber-500/40"
+                  : "bg-yellow-500/20 text-yellow-300 border-yellow-500/40";
 
             return (
               <div
@@ -170,11 +160,12 @@ export default function GovernanceSignalsPage() {
                       {sig.signal_code}
                     </span>
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${sevBadge}`}>
-                      {sig.priority} &bull; Severity: {sig.severity}
+                      <InterfaceLabel value={sig.priority} /> {ui("• Severity:")}{" "}
+                      <InterfaceLabel value={sig.severity} />
                     </span>
                     {isHero && (
                       <span className="text-[10px] font-extrabold uppercase bg-brand-emerald text-dark-bg px-2 py-0.5 rounded-full shadow-sm">
-                        Hero Scenario
+                        {ui("Hero Scenario")}
                       </span>
                     )}
                   </div>
@@ -182,31 +173,33 @@ export default function GovernanceSignalsPage() {
                   {/* Dual Score & Confidence Separated */}
                   <div className="flex items-center gap-3">
                     <div className="text-right">
-                      <span className="text-[10px] text-[var(--text-secondary)] block font-mono">Risk Score</span>
+                      <span className="text-[10px] text-[var(--text-secondary)] block font-mono">
+                        {ui("Risk Score")}
+                      </span>
                       <strong className="text-sm font-black text-amber-400 font-mono">{sig.risk_score}/100</strong>
                     </div>
                     <div className="w-[1px] h-6 bg-[var(--border-color)]" />
                     <div className="text-right">
-                      <span className="text-[10px] text-[var(--text-secondary)] block font-mono">AI Confidence</span>
-                      <strong className="text-sm font-black text-brand-bright font-mono">{sig.ai_confidence}%</strong>
+                      <span className="text-[10px] text-[var(--text-secondary)] block font-mono">
+                        {ui("AI Confidence")}
+                      </span>
+                      <strong className="text-sm font-black text-brand-bright font-mono">
+                        {sig.ai_confidence}%
+                      </strong>
                     </div>
                   </div>
                 </div>
 
                 <div>
-                  <h3 className="text-base font-bold text-[var(--text-primary)] mb-1.5">
-                    {sig.title}
-                  </h3>
-                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                    {sig.description}
-                  </p>
+                  <h3 className="text-base font-bold text-[var(--text-primary)] mb-1.5">{sig.title}</h3>
+                  <p className="text-xs text-[var(--text-secondary)] leading-relaxed">{sig.description}</p>
                 </div>
 
                 {/* Key Metrics / Observed Changes Chips */}
                 {sig.what_changed && (
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     {typeof sig.what_changed === "object" ? (
-                      Object.entries(sig.what_changed).map(([k, val]: any) => (
+                      Object.entries(sig.what_changed).map(([k, val]) => (
                         <span
                           key={k}
                           className="text-[11px] font-mono px-2.5 py-1 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-[var(--text-primary)]"
@@ -241,7 +234,7 @@ export default function GovernanceSignalsPage() {
                     href={`/signals/${sig.id}`}
                     className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-forest/25 hover:bg-brand-forest/40 border border-brand-mint/30 text-brand-mint text-xs font-bold transition-all self-end sm:self-auto hover:border-brand-mint shadow-sm"
                   >
-                    <span>Inspect Signal &amp; Create Investigation</span>
+                    <span>{ui("Inspect Signal & Create Investigation")}</span>
                     <ChevronRight className="w-3.5 h-3.5" />
                   </Link>
                 </div>
@@ -250,6 +243,6 @@ export default function GovernanceSignalsPage() {
           })}
         </div>
       </div>
-    </AppShell>
+    </>
   );
 }

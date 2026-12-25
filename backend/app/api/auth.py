@@ -1,4 +1,6 @@
 from datetime import timedelta
+import uuid
+from app.core.config import settings
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -39,16 +41,20 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/register", response_model=Token)
 def register(request: RegisterRequest, db: Session = Depends(get_db)):
+    if len(request.password) < 8 or len(request.password.encode("utf-8")) > 72:
+        raise HTTPException(status_code=422, detail="Use at least 8 characters and at most 72 UTF-8 bytes")
     existing = db.query(User).filter(User.email == request.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="User with this email already registered")
 
-    # Check or create organization
-    org = db.query(Organization).first()
+    # Self-service accounts get a separate workspace outside the shared demo.
+    org = db.query(Organization).first() if settings.DEMO_MODE else None
+    if request.system_role not in ("Compliance Officer", "Organization Administrator", "Risk Analyst", "Auditor"):
+        raise HTTPException(status_code=422, detail="Unsupported initial role")
     if not org:
         org = Organization(
             name=request.organization_name or "Acme Governance Corp",
-            slug="acme-gov",
+            slug="org-" + uuid.uuid4().hex,
             jurisdiction="Bangladesh & Global",
             industry="Trust Technologies"
         )

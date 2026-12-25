@@ -1,6 +1,6 @@
 from datetime import datetime
-from typing import Optional, List, Dict, Any, Union
-from pydantic import BaseModel, EmailStr, Field
+from typing import Literal, Optional, List, Dict, Any, Union
+from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 # ----------------- Authentication & Users -----------------
 class Token(BaseModel):
@@ -27,8 +27,7 @@ class UserResponse(BaseModel):
     is_active: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Organizations -----------------
 class OrganizationResponse(BaseModel):
@@ -40,8 +39,7 @@ class OrganizationResponse(BaseModel):
     industry: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Documents -----------------
 class DocumentChunkResponse(BaseModel):
@@ -52,8 +50,7 @@ class DocumentChunkResponse(BaseModel):
     section_title: Optional[str] = None
     token_count: int
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class DocumentResponse(BaseModel):
     id: str
@@ -72,8 +69,7 @@ class DocumentResponse(BaseModel):
     doc_metadata: Optional[Dict[str, Any]] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Regulatory & Requirements -----------------
 class RequirementResponse(BaseModel):
@@ -94,8 +90,7 @@ class RequirementResponse(BaseModel):
     is_official_translation: Optional[bool] = False
     operational_indicators: Optional[List[str]] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class RegulatorySourceResponse(BaseModel):
     id: str
@@ -116,8 +111,7 @@ class RegulatorySourceResponse(BaseModel):
     is_synthetic: bool
     requirements: List[RequirementResponse] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Controls & Mappings -----------------
 class ControlCreate(BaseModel):
@@ -141,8 +135,7 @@ class ControlResponse(BaseModel):
     policy_reference: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Evidence & Findings -----------------
 class EvidenceResponse(BaseModel):
@@ -156,8 +149,7 @@ class EvidenceResponse(BaseModel):
     confidence_score: float
     verification_passed: bool
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class ComplianceFindingResponse(BaseModel):
     id: str
@@ -179,14 +171,13 @@ class ComplianceFindingResponse(BaseModel):
     evidence_items: List[EvidenceResponse] = []
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class FindingStatusUpdate(BaseModel):
-    human_review_status: str  # Approved, Rejected, Overridden
-    human_reviewer: str
-    human_review_notes: Optional[str] = None
-    override_status: Optional[str] = None  # Implemented, Partially Implemented, Missing, Not Verifiable
+    human_review_status: Literal["Approved", "Rejected", "Overridden"]
+    human_review_notes: str
+    override_status: Optional[Literal["Implemented", "Partially Implemented", "Missing", "Not Verifiable"]] = None
+
 
 # ----------------- Compliance Assessment -----------------
 class ComplianceAssessmentResponse(BaseModel):
@@ -207,8 +198,7 @@ class ComplianceAssessmentResponse(BaseModel):
     findings: List[ComplianceFindingResponse] = []
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Risk Intelligence -----------------
 class RiskAssessmentResponse(BaseModel):
@@ -226,8 +216,7 @@ class RiskAssessmentResponse(BaseModel):
     status: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class RiskUpdate(BaseModel):
     likelihood: Optional[int] = Field(None, ge=1, le=5)
@@ -262,8 +251,7 @@ class RemediationTaskResponse(BaseModel):
     approved_at: Optional[datetime] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class RemediationStatusUpdate(BaseModel):
     status: Optional[str] = None
@@ -281,8 +269,7 @@ class AgentMessageResponse(BaseModel):
     metadata_json: Optional[Dict[str, Any]] = None
     timestamp: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class AgentRunResponse(BaseModel):
     id: str
@@ -298,8 +285,7 @@ class AgentRunResponse(BaseModel):
     completed_at: Optional[datetime] = None
     messages: List[AgentMessageResponse] = []
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 class RunInvestigationRequest(BaseModel):
     policy_scope: str = Field(..., description="e.g. Data Retention, Cloud Access, Incident Response")
@@ -349,8 +335,7 @@ class PromptTemplateResponse(BaseModel):
     is_active: bool
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- Audit Logs -----------------
 class AuditLogResponse(BaseModel):
@@ -364,8 +349,7 @@ class AuditLogResponse(BaseModel):
     ip_address: str
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)
 
 # ----------------- AI Evaluation -----------------
 class EvaluationResponse(BaseModel):
@@ -383,5 +367,4 @@ class EvaluationResponse(BaseModel):
     methodology: Optional[str] = None
     created_at: datetime
 
-    class Config:
-        from_attributes = True
+    model_config = ConfigDict(from_attributes=True)

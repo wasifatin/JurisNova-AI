@@ -49,18 +49,9 @@ GEMINI_API_KEY=""
 OPENAI_API_KEY=""
 ```
 
-### 2.3 Initialize & Seed Database
-```bash
-# Set PYTHONPATH to backend directory
-# Windows (PowerShell):
-$env:PYTHONPATH="."
-# Linux / macOS:
-export PYTHONPATH="."
+### 2.3 Choose a workspace
 
-# Execute database migration and seeding
-python app/db/seed.py
-```
-*Output should confirm: `[SUCCESS] Database successfully seeded with enterprise GRC data!`*
+Startup initializes the regulatory catalog. The example configuration enables demo mode. For synthetic demo data, use a dedicated database such as sqlite:///./jurisnova-demo.db. For an empty workspace, set both DEMO_MODE and ALLOW_DEMO_AUTH_FALLBACK to False and register an account. Existing demo records are never automatically deleted.
 
 ### 2.4 Start Backend Server
 ```bash

@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import create_access_token
 from app.models.all_models import Requirement, User
+from app.core.config import settings
 from app.models.governance_models import PublicProject
 from app.schemas.schemas import GovernanceAssistantQuery, GovernanceAssistantResponse, CitationItem
 from app.api.deps import get_current_org, get_current_user
@@ -48,7 +49,7 @@ async def ask_governance_assistant(
     ]
     is_gov_query = any(k in q_lower for k in gov_keywords)
 
-    if is_gov_query:
+    if settings.DEMO_MODE and is_gov_query:
         if any(w in q_lower for w in ["waste", "বর্জ্য", "garbage", "high-priority", "সমস্যা"]):
             p1 = db.query(PublicProject).filter(PublicProject.project_code == "PRJ-2026-001").first()
             if is_bn:

@@ -257,7 +257,7 @@ class ComplianceAssessment(Base):
     title = Column(String(255), nullable=False)
     scope_jurisdiction = Column(String(100), default="Bangladesh Bank ICT Guidelines")
     status = Column(String(50), default="in_review")
-    overall_score = Column(Float, default=78.5)
+    overall_score = Column(Float, nullable=False)
     total_requirements = Column(Integer, default=0)
     compliant_count = Column(Integer, default=0)
     partial_count = Column(Integer, default=0)
@@ -283,11 +283,11 @@ class ComplianceFinding(Base):
     control_id = Column(String(36), ForeignKey("controls.id", ondelete="SET NULL"), nullable=True)
 
     status = Column(String(50), default="Partially Implemented", nullable=False)
-    confidence = Column(Float, default=0.85)
+    confidence = Column(Float, default=0.0)
     impact = Column(String(50), default="High")
     explanation = Column(Text, nullable=False)
     recommended_action = Column(Text, nullable=False)
-    verification_status = Column(String(50), default="Verified")
+    verification_status = Column(String(50), default="Unverified")
     verification_notes = Column(Text, nullable=True)
     human_review_status = Column(String(50), default="Pending")
     human_reviewer = Column(String(100), nullable=True)
@@ -313,8 +313,8 @@ class Evidence(Base):
     page_number = Column(Integer, default=1)
     section_title = Column(String(255), nullable=True)
     excerpt = Column(Text, nullable=False)
-    confidence_score = Column(Float, default=0.92)
-    verification_passed = Column(Boolean, default=True)
+    confidence_score = Column(Float, default=0.0)
+    verification_passed = Column(Boolean, default=False)
     created_at = Column(DateTime(timezone=True), default=utc_now)
 
     finding = relationship("ComplianceFinding", back_populates="evidence_items")
@@ -387,7 +387,7 @@ class AgentRun(Base):
     status = Column(String(50), default="running")
     input_params = Column(JSON, default=dict)
     output_data = Column(JSON, default=dict)
-    verification_score = Column(Float, default=1.0)
+    verification_score = Column(Float, default=0.0)
     latency_ms = Column(Integer, default=0)
     error_message = Column(Text, nullable=True)
     started_at = Column(DateTime(timezone=True), default=utc_now)
@@ -458,15 +458,15 @@ class EvaluationRun(Base):
     __tablename__ = "evaluation_runs"
 
     id = Column(String(36), primary_key=True, default=generate_uuid)
-    total_scenarios = Column(Integer, default=40)
-    precision_at_k = Column(Float, default=0.925)
-    citation_accuracy = Column(Float, default=0.968)
-    faithfulness_score = Column(Float, default=0.942)
-    gap_detection_f1 = Column(Float, default=0.914)
-    risk_consistency = Column(Float, default=0.950)
-    avg_latency_ms = Column(Integer, default=1840)
-    token_usage_avg = Column(Integer, default=3250)
-    pass_rate = Column(Float, default=95.0)
+    total_scenarios = Column(Integer, nullable=False)
+    precision_at_k = Column(Float, nullable=False)
+    citation_accuracy = Column(Float, nullable=False)
+    faithfulness_score = Column(Float, nullable=False)
+    gap_detection_f1 = Column(Float, nullable=False)
+    risk_consistency = Column(Float, nullable=False)
+    avg_latency_ms = Column(Integer, nullable=False)
+    token_usage_avg = Column(Integer, nullable=False)
+    pass_rate = Column(Float, nullable=False)
     results_json = Column(JSON, default=dict)
     methodology = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
@@ -543,3 +543,19 @@ class MCPInvocationLog(Base):
     request_summary = Column(JSON, default=dict)
     error_message = Column(Text, nullable=True)
     created_at = Column(DateTime(timezone=True), default=utc_now)
+
+
+class IndexJob(Base):
+    """A document and its pending work are created in the same transaction."""
+    __tablename__ = "index_jobs"
+    document_id = Column(String(36), ForeignKey("documents.id", ondelete="CASCADE"), primary_key=True)
+    user_id = Column(String(36), nullable=False)
+    owner = Column(String(36), nullable=True)
+    available_at = Column(Float, nullable=False, default=0, index=True)
+    attempts = Column(Integer, nullable=False, default=0)
+
+
+class WorkerHeartbeat(Base):
+    __tablename__ = "worker_heartbeats"
+    name = Column(String(32), primary_key=True)
+    last_seen = Column(Float, nullable=False)

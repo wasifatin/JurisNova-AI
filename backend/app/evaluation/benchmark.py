@@ -5,7 +5,6 @@ from app.core.database import SessionLocal
 from app.models.all_models import EvaluationRun
 from app.services.embedding_service import EmbeddingService
 from app.services.legal_reasoning import LegalReasoningEngine
-from app.services.llm_provider import LLMProviderService
 from app.services.rag_engine import AUTHORITY_WEIGHTS, RAGEngine
 
 
@@ -238,7 +237,7 @@ class EvaluationBenchmark:
 
         # Pre-embed corpus cleanly
         corpus_vecs = {
-            c["id"]: EmbeddingService.generate_embedding(f"{c['title']} {c['section']} {c['text']}")
+            c["id"]: EmbeddingService._local_semantic_vector(f"{c['title']} {c['section']} {c['text']}")
             for c in RETRIEVAL_CORPUS
         }
         corpus_map = {c["id"]: c for c in RETRIEVAL_CORPUS}
@@ -246,10 +245,13 @@ class EvaluationBenchmark:
         # 1. Retrieval Precision@3 & Recall@3
         retrieval_hits_top1 = 0
         retrieval_hits_top3 = 0
-        for sc in [s for s in EVALUATION_SCENARIOS if s["type"] == "retrieval"]:
+        queries = [s for s in EVALUATION_SCENARIOS if s["type"] == "retrieval"]
+        query_count = len(queries)
+        retrieved_count = 0
+        for sc in queries:
             t0 = time.perf_counter()
             q = sc["query"]
-            q_vec = EmbeddingService.generate_embedding(q)
+            q_vec = EmbeddingService._local_semantic_vector(q)
             q_terms = RAGEngine._extract_terms(q)
             scored = []
             for doc in RETRIEVAL_CORPUS:
@@ -260,6 +262,7 @@ class EvaluationBenchmark:
                 scored.append((final, doc["id"]))
             scored.sort(key=lambda x: x[0], reverse=True)
             top3_ids = [item[1] for item in scored[:3]]
+            retrieved_count += len(top3_ids)
             if scored[0][1] == sc["expected_id"]:
                 retrieval_hits_top1 += 1
             if sc["expected_id"] in top3_ids:
@@ -280,6 +283,8 @@ class EvaluationBenchmark:
         # 3. Gap Detection via LegalReasoningEngine (Precision, Recall, F1 over gap vs implemented)
         gap_scenarios = [s for s in EVALUATION_SCENARIOS if s["type"] == "gap_detection"]
         gap_exact = 0
+        supported_claims = 0
+        claim_count = 0
         tp = fp = fn = 0
         for sc in gap_scenarios:
             t0 = time.perf_counter()
@@ -295,6 +300,12 @@ class EvaluationBenchmark:
                 }],
                 use_live_llm=False,
             )
+            # Check concrete claims against the original document, independently of retrieval rank.
+            claims = list(res["operational_indicators_matched"])
+            if res["evidence"]["document_id"]:
+                claims.append(res["evidence"]["excerpt"])
+            claim_count += len(claims)
+            supported_claims += sum(bool(c) and c.casefold() in sc["excerpt"].casefold() for c in claims)
             pred = res["status"]
             exp = sc["expected_status"]
             if pred == exp:
@@ -350,10 +361,10 @@ class EvaluationBenchmark:
         p50_lat = round(sorted_lat[len(sorted_lat) // 2], 2) if sorted_lat else 0.0
         p95_lat = round(sorted_lat[min(len(sorted_lat) - 1, int(len(sorted_lat) * 0.95))], 2) if sorted_lat else 0.0
 
-        precision_at_3 = round(retrieval_hits_top3 / 10.0, 3)
-        precision_at_1 = round(retrieval_hits_top1 / 10.0, 3)
+        precision_at_3 = round(retrieval_hits_top3 / retrieved_count, 3)
+        precision_at_1 = round(retrieval_hits_top1 / query_count, 3)
         citation_acc = round(citation_correct / len(citation_scenarios), 3)
-        faithfulness = round((citation_acc * 0.6) + (precision_at_3 * 0.4), 3)
+        faithfulness = round(supported_claims / claim_count, 3) if claim_count else 0.0
         risk_consistency = round(risk_matches / len(risk_scenarios), 3)
         inj_rate = round(inj_correct / len(inj_scenarios), 3)
 
@@ -361,13 +372,18 @@ class EvaluationBenchmark:
         total_passed = retrieval_hits_top3 + citation_correct + gap_exact + risk_matches + inj_correct
         pass_rate = round((total_passed / total_scenarios) * 100, 1)
 
-        runtime = LLMProviderService.get_active_runtime_info()
+        # Each query has exactly one labeled relevant document.
+        recall = round(retrieval_hits_top3 / query_count, 3)
 
         result = {
             "total_scenarios": total_scenarios,
             "precision_at_k": precision_at_3,
             "precision_at_1": precision_at_1,
-            "recall_at_3": precision_at_3,
+            "precision_at_3": precision_at_3,
+            "recall_at_3": recall,
+            "hit_rate_at_3": round(retrieval_hits_top3 / query_count, 3),
+            "claims_checked": claim_count,
+            "metric_version": 2,
             "citation_accuracy": citation_acc,
             "faithfulness_score": faithfulness,
             "gap_detection_precision": round(gap_precision, 3),
@@ -378,24 +394,24 @@ class EvaluationBenchmark:
             "authority_hierarchy_valid": authority_ordered,
             "avg_latency_ms": max(1, int(round(avg_lat))),
             "latency_details_ms": {"avg": avg_lat, "p50": p50_lat, "p95": p95_lat, "total_suite_ms": total_duration_ms},
-            "token_usage_avg": 0 if runtime["inference_mode"] == "deterministic_fallback" else 1420,
-            "inference_mode": runtime["inference_mode"],
-            "model": runtime["model"],
+            "token_usage_avg": 0,
+            "inference_mode": "deterministic_fallback",
+            "model": "local_rules",
             "pass_rate": pass_rate,
             "confidence_intervals_95": {
-                "retrieval_top3_ci": list(_wilson_ci(retrieval_hits_top3, 10)),
+                "retrieval_top3_ci": list(_wilson_ci(retrieval_hits_top3, query_count)),
                 "citation_accuracy_ci": list(_wilson_ci(citation_correct, len(citation_scenarios))),
                 "gap_exact_match_ci": list(_wilson_ci(gap_exact, len(gap_scenarios))),
                 "injection_defense_ci": list(_wilson_ci(inj_correct, len(inj_scenarios))),
             },
             "methodology": (
                 "Reproducible 50-scenario non-circular evaluation over a ground-truth corpus with distractors: "
-                "Hybrid Vector+BM25+Rerank Retrieval (P@1/P@3), True-vs-Fabricated Citation Verification, "
+                "Faithfulness measures literal excerpt and indicator support only. Hybrid retrieval (P@1/P@3, hit rate and recall), True-vs-Fabricated Citation Verification, "
                 "LegalReasoningEngine Gap Detection (Precision/Recall/F1), 5x5 Risk Consistency, and Prompt Injection Defense."
             ),
             "scenario_breakdown": {
-                "retrieval_top1": {"tested": 10, "passed": retrieval_hits_top1},
-                "retrieval_top3": {"tested": 10, "passed": retrieval_hits_top3},
+                "retrieval_top1": {"tested": query_count, "passed": retrieval_hits_top1},
+                "retrieval_top3": {"tested": query_count, "passed": retrieval_hits_top3},
                 "citation_and_anti_hallucination": {"tested": len(citation_scenarios), "passed": citation_correct},
                 "compliance_gap_exact": {"tested": len(gap_scenarios), "passed": gap_exact, "f1": round(gap_f1, 3)},
                 "risk_matrix_consistency": {"tested": len(risk_scenarios), "passed": risk_matches},

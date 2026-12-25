@@ -1,6 +1,7 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Response, HTTPException
 from sqlalchemy.orm import Session
+from app.core.config import settings
 from app.core.database import get_db
 from app.models.all_models import AuditLog, ComplianceFinding, RiskAssessment, RemediationTask, ComplianceAssessment
 from app.schemas.schemas import AuditLogResponse
@@ -37,26 +38,30 @@ def export_compliance_report_pdf(
     else:
         assessment = db.query(ComplianceAssessment).filter(
             ComplianceAssessment.organization_id == org.id
-        ).order_by(ComplianceAssessment.created_at.desc()).first()
+        ).order_by(ComplianceAssessment.created_at.desc(), ComplianceAssessment.id.desc()).first()
 
-    title = assessment.title if assessment else "Unified Compliance & Risk Audit"
-    score = assessment.overall_score if assessment else 78.5
-    scope = assessment.scope_jurisdiction if assessment else "Bangladesh Bank ICT Guidelines & EU GDPR"
+    if not assessment:
+        raise HTTPException(status_code=404, detail="No matching assessment available")
+    title = assessment.title
+    score = assessment.overall_score
+    scope = assessment.scope_jurisdiction
 
     # Gather data
-    findings = db.query(ComplianceFinding).filter(ComplianceFinding.organization_id == org.id).all()
+    findings = db.query(ComplianceFinding).filter(ComplianceFinding.organization_id == org.id, ComplianceFinding.assessment_id == assessment.id).all()
+    finding_ids = [f.id for f in findings]
     findings_data = [
         {
             "req_code": f.requirement.req_code if f.requirement else "N/A",
             "explanation": f.explanation,
             "status": f.status,
+            "human_review_status": f.human_review_status,
             "impact": f.impact,
             "verification_status": f.verification_status
         }
         for f in findings
     ]
 
-    risks = db.query(RiskAssessment).filter(RiskAssessment.organization_id == org.id).all()
+    risks = db.query(RiskAssessment).filter(RiskAssessment.organization_id == org.id, RiskAssessment.finding_id.in_(finding_ids)).all()
     risks_data = [
         {
             "title": r.title,
@@ -69,7 +74,7 @@ def export_compliance_report_pdf(
         for r in risks
     ]
 
-    remediations = db.query(RemediationTask).filter(RemediationTask.organization_id == org.id).all()
+    remediations = db.query(RemediationTask).filter(RemediationTask.organization_id == org.id, RemediationTask.finding_id.in_(finding_ids)).all()
     remediations_data = [
         {
             "title": rem.title,
@@ -89,7 +94,7 @@ def export_compliance_report_pdf(
         findings=findings_data,
         risks=risks_data,
         remediations=remediations_data,
-        reviewer_name=user.full_name
+        reviewer_name=user.full_name, assessment_id=assessment.id, demo=settings.DEMO_MODE
     )
 
     filename = f"JurisNova_Compliance_Report_{org.slug}.pdf"

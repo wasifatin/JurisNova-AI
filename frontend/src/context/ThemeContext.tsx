@@ -16,7 +16,6 @@ const ThemeContext = createContext<ThemeContextType>({
 
 export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
   const [theme, setTheme] = useState<Theme>("dark");
-  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     const saved = localStorage.getItem("jurisnova_theme") as Theme | null;
@@ -24,7 +23,6 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     setTheme(isLight ? "light" : "dark");
     document.documentElement.classList.toggle("light", isLight);
     document.documentElement.classList.toggle("dark", !isLight);
-    setMounted(true);
   }, []);
 
   const toggleTheme = (event?: React.MouseEvent | MouseEvent) => {
@@ -39,10 +37,9 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     const isReducedMotion =
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const doc = typeof document !== "undefined" ? (document as any) : null;
+    const doc = typeof document !== "undefined" ? document : null;
 
     if (!doc || !doc.startViewTransition || isReducedMotion) {
       applyTheme();
@@ -60,10 +57,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
       }
     }
 
-    const endRadius = Math.hypot(
-      Math.max(x, window.innerWidth - x),
-      Math.max(y, window.innerHeight - y)
-    );
+    const endRadius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
     const transition = doc.startViewTransition(() => {
       applyTheme();
@@ -72,10 +66,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     if (transition && transition.ready) {
       transition.ready
         .then(() => {
-          const clipPath = [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ];
+          const clipPath = [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`];
 
           document.documentElement.animate(
             {
@@ -85,7 +76,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
               duration: 480,
               easing: "cubic-bezier(0.65, 0, 0.35, 1)",
               pseudoElement: "::view-transition-new(root)",
-            }
+            },
           );
         })
         .catch(() => {
@@ -94,11 +85,7 @@ export const ThemeProvider = ({ children }: { children: React.ReactNode }) => {
     }
   };
 
-  return (
-    <ThemeContext.Provider value={{ theme, toggleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
 };
 
 export const useTheme = () => useContext(ThemeContext);

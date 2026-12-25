@@ -89,7 +89,8 @@ class LegalReasoningEngine:
         decomposition = cls.decompose_requirement(requirement)
         req_text = f"{requirement.get('req_code', '')} {requirement.get('title', '')} {requirement.get('description', '')}"
         req_expanded = cls._expand_legal_terms(req_text)
-        req_vec = EmbeddingService.generate_embedding(req_expanded)
+        embed = EmbeddingService.generate_embedding if use_live_llm else EmbeddingService._local_semantic_vector
+        req_vec = embed(req_expanded)
         req_terms = set(re.findall(r"\b[a-zA-Z0-9\-]{3,}\b", req_expanded.lower()))
 
         best_match: Optional[Dict[str, Any]] = None
@@ -99,7 +100,7 @@ class LegalReasoningEngine:
         for p in candidate_excerpts:
             excerpt = p.get("text_excerpt") or p.get("content") or ""
             excerpt_expanded = cls._expand_legal_terms(excerpt)
-            v_sim = EmbeddingService.cosine_similarity(req_vec, EmbeddingService.generate_embedding(excerpt_expanded))
+            v_sim = EmbeddingService.cosine_similarity(req_vec, embed(excerpt_expanded))
             p_terms = set(re.findall(r"\b[a-zA-Z0-9\-]{3,}\b", excerpt_expanded.lower()))
             kw_overlap = len(req_terms.intersection(p_terms)) / max(1, len(req_terms))
             combined = (v_sim * 0.60) + (kw_overlap * 0.40)

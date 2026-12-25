@@ -1,5 +1,6 @@
 import io
-from datetime import datetime
+from datetime import datetime, timezone
+from html import escape
 from typing import List, Dict, Any, Optional
 from reportlab.lib.pagesizes import letter
 from reportlab.lib import colors
@@ -23,7 +24,9 @@ class ReportGenerator:
         findings: List[Dict[str, Any]],
         risks: List[Dict[str, Any]],
         remediations: List[Dict[str, Any]],
-        reviewer_name: Optional[str] = "Independent AI Auditor & Compliance Officer"
+        reviewer_name: Optional[str] = None,
+        assessment_id: Optional[str] = None,
+        demo: bool = False,
     ) -> bytes:
         buffer = io.BytesIO()
         doc = SimpleDocTemplate(
@@ -86,7 +89,7 @@ class ReportGenerator:
         # 1. Header Banner
         elements.append(Paragraph("JURISNOVA AI — GOVERNANCE INTELLIGENCE", title_style))
         elements.append(Paragraph(
-            f"Official Compliance Audit & Risk Assessment Report | Generated: {datetime.now().strftime('%Y-%m-%d %H:%M UTC')}",
+            f"Compliance Audit & Risk Assessment Report | Generated: {datetime.now(timezone.utc).strftime('%Y-%m-%d %H:%M UTC')}",
             subtitle_style
         ))
         elements.append(Spacer(1, 10))
@@ -96,21 +99,21 @@ class ReportGenerator:
         meta_data = [
             [
                 Paragraph("<b>Organization:</b>", body_style),
-                Paragraph(organization_name, body_style),
+                Paragraph(escape(organization_name), body_style),
                 Paragraph("<b>Audit Scope:</b>", body_style),
-                Paragraph(scope_jurisdiction, body_style)
+                Paragraph(escape(scope_jurisdiction), body_style)
             ],
             [
                 Paragraph("<b>Assessment Title:</b>", body_style),
-                Paragraph(assessment_title, body_style),
+                Paragraph(escape(assessment_title), body_style),
                 Paragraph("<b>Overall Compliance:</b>", body_style),
                 Paragraph(f"<b>{overall_score}% Compliant</b>", body_style)
             ],
             [
                 Paragraph("<b>Total Findings:</b>", body_style),
                 Paragraph(str(len(findings)), body_style),
-                Paragraph("<b>Verification Engine:</b>", body_style),
-                Paragraph("LangGraph Multi-Agent RAG", body_style)
+                Paragraph("<b>Data source:</b>", body_style),
+                Paragraph("DEMO - synthetic records" if demo else "Saved assessment", body_style)
             ]
         ]
         meta_table = Table(meta_data, colWidths=[100, 160, 100, 170])
@@ -137,22 +140,22 @@ class ReportGenerator:
             ]
         ]
 
-        for f in findings[:8]:  # Top findings
+        for f in findings:
             req_code = f.get("req_code", "N/A")
-            expl = f.get("explanation", "")[:160] + "..."
+            expl = f.get("explanation", "")
             status = f.get("status", "Unknown")
             impact = f.get("impact", "Medium")
-            verif = f.get("verification_status", "Verified")
+            verif = f.get("verification_status", "Unknown")
 
             table_rows.append([
                 Paragraph(f"<b>{req_code}</b>", body_style),
-                Paragraph(expl, body_style),
+                Paragraph(escape(expl), body_style),
                 Paragraph(status, body_style),
                 Paragraph(impact, body_style),
                 Paragraph(verif, body_style)
             ])
 
-        findings_table = Table(table_rows, colWidths=[80, 240, 75, 65, 70])
+        findings_table = Table(table_rows, repeatRows=1, splitInRow=1, colWidths=[80, 240, 75, 65, 70])
         findings_table.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#10251C')),
             ('TEXTCOLOR', (0,0), (-1,0), colors.HexColor('#86FAAF')),
@@ -175,16 +178,16 @@ class ReportGenerator:
                 Paragraph("<b>Severity</b>", body_style)
             ]
         ]
-        for r in risks[:6]:
+        for r in risks:
             risk_rows.append([
-                Paragraph(r.get("title", "Risk")[:45], body_style),
+                Paragraph(escape(r.get("title") or "Risk"), body_style),
                 Paragraph(r.get("category", "Operational"), body_style),
                 Paragraph(str(r.get("likelihood", 3)), body_style),
                 Paragraph(str(r.get("impact", 3)), body_style),
-                Paragraph(f"<b>{r.get('risk_score', 9)} / 25</b>", body_style),
+                Paragraph(f"<b>{r.get('risk_score', '—')} / 25</b>", body_style),
                 Paragraph(r.get("severity", "Moderate"), body_style)
             ])
-        risk_table = Table(risk_rows, colWidths=[160, 110, 60, 60, 70, 70])
+        risk_table = Table(risk_rows, repeatRows=1, colWidths=[160, 110, 60, 60, 70, 70])
         risk_table.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#0A1D16')),
             ('TEXTCOLOR', (0,0), (-1,0), colors.HexColor('#30ED7B')),
@@ -206,15 +209,15 @@ class ReportGenerator:
                 Paragraph("<b>Status</b>", body_style)
             ]
         ]
-        for rem in remediations[:5]:
+        for rem in remediations:
             rem_rows.append([
-                Paragraph(rem.get("title", "Remediation Task")[:50], body_style),
-                Paragraph(rem.get("assigned_to", "IT Team"), body_style),
+                Paragraph(escape(rem.get("title") or "Remediation Task"), body_style),
+                Paragraph(escape(rem.get("assigned_to") or "Unassigned"), body_style),
                 Paragraph(rem.get("priority", "High"), body_style),
-                Paragraph(rem.get("due_date", "30 Days"), body_style),
+                Paragraph(escape(rem.get("due_date") or "Unspecified"), body_style),
                 Paragraph(rem.get("status", "Proposed Action"), body_style)
             ])
-        rem_table = Table(rem_rows, colWidths=[180, 120, 70, 80, 80])
+        rem_table = Table(rem_rows, repeatRows=1, colWidths=[180, 120, 70, 80, 80])
         rem_table.setStyle(TableStyle([
             ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#07140F')),
             ('TEXTCOLOR', (0,0), (-1,0), colors.HexColor('#00D765')),
@@ -225,17 +228,14 @@ class ReportGenerator:
         elements.append(rem_table)
         elements.append(Spacer(1, 20))
 
-        # 6. Audit Certification Sign-off Block
-        sign_block = [
-            [
-                Paragraph(f"<b>Lead Reviewer:</b> {reviewer_name}", body_style),
-                Paragraph("<b>Human Review Status:</b> Officially Approved", body_style)
-            ],
-            [
-                Paragraph("<b>Audit Trail ID:</b> JN-AUDIT-2026-X99", body_style),
-                Paragraph("<b>Integrity Check:</b> SHA-256 Validated", body_style)
-            ]
-        ]
+        approved = sum(f.get("human_review_status") == "Approved" for f in findings)
+        sign_block = [[
+            Paragraph(f"<b>Exported by:</b> {escape(reviewer_name or 'Unspecified')}", body_style),
+            Paragraph(f"<b>Findings approved:</b> {approved} of {len(findings)}", body_style)
+        ], [
+            Paragraph(f"<b>Assessment:</b> {escape(assessment_id or 'Unspecified')}", body_style),
+            Paragraph("DEMO - may contain synthetic data" if demo else "Decision support only", body_style)
+        ]]
         sign_table = Table(sign_block, colWidths=[265, 265])
         sign_table.setStyle(TableStyle([
             ('BOX', (0,0), (-1,-1), 1, colors.HexColor('#00B369')),

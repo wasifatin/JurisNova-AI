@@ -1,18 +1,11 @@
 "use client";
+import { InterfaceLabel } from "@/lib/uiText";
+import { useUiText } from "@/lib/uiText";
+import type * as C from "@/lib/contracts";
 
 import React, { useState, useEffect } from "react";
-import AppShell from "@/components/AppShell";
 import { apiFetch } from "@/lib/api";
-import {
-  Search,
-  Scale,
-  Globe,
-  AlertTriangle,
-  ExternalLink,
-  Sparkles,
-  Languages,
-  ShieldCheck,
-} from "lucide-react";
+import { Search, Scale, Globe, AlertTriangle, ExternalLink, Sparkles, Languages, ShieldCheck } from "lucide-react";
 
 const JURISDICTIONS = ["All", "Bangladesh", "European Union", "United Kingdom", "United States", "Global"];
 
@@ -25,9 +18,11 @@ const AUTHORITY_BADGES: Record<string, string> = {
 };
 
 export default function RegulatoryHubPage() {
-  const [sources, setSources] = useState<any[]>([]);
-  const [requirements, setRequirements] = useState<any[]>([]);
-  const [conflicts, setConflicts] = useState<any[]>([]);
+  const ui = useUiText();
+
+  const [sources, setSources] = useState<C.RegulatorySource[]>([]);
+  const [requirements, setRequirements] = useState<C.Requirement[]>([]);
+  const [conflicts, setConflicts] = useState<C.Conflicts>([]);
   const [selectedJurisdiction, setSelectedJurisdiction] = useState<string>("All");
   const [selectedSourceId, setSelectedSourceId] = useState<string>("");
   const [searchQuery, setSearchQuery] = useState<string>("");
@@ -39,8 +34,8 @@ export default function RegulatoryHubPage() {
     try {
       const jurParam = jur !== "All" ? `?jurisdiction=${encodeURIComponent(jur)}` : "";
       const [srcData, conflictData] = await Promise.all([
-        apiFetch(`/regulatory/sources${jurParam}`),
-        apiFetch(`/regulatory/conflicts${jurParam}`),
+        apiFetch<C.RegulatorySource[]>(`/regulatory/sources${jurParam}`),
+        apiFetch<C.Conflicts>(`/regulatory/conflicts${jurParam}`),
       ]);
       const list = Array.isArray(srcData) ? srcData : [];
       setSources(list);
@@ -48,7 +43,7 @@ export default function RegulatoryHubPage() {
 
       if (list.length > 0) {
         setSelectedSourceId(list[0].id);
-        const reqData = await apiFetch(`/regulatory/requirements?source_id=${list[0].id}`);
+        const reqData = await apiFetch<C.Requirement[]>(`/regulatory/requirements?source_id=${list[0].id}`);
         setRequirements(Array.isArray(reqData) ? reqData : []);
       } else {
         setSelectedSourceId("");
@@ -68,7 +63,7 @@ export default function RegulatoryHubPage() {
   const handleSourceSelect = async (sourceId: string) => {
     setSelectedSourceId(sourceId);
     try {
-      const reqData = await apiFetch(`/regulatory/requirements?source_id=${sourceId}`);
+      const reqData = await apiFetch<C.Requirement[]>(`/regulatory/requirements?source_id=${sourceId}`);
       setRequirements(Array.isArray(reqData) ? reqData : []);
     } catch (err) {
       console.warn("Failed to fetch requirements for source:", err);
@@ -82,7 +77,7 @@ export default function RegulatoryHubPage() {
       return;
     }
     try {
-      const results = await apiFetch("/regulatory/requirements/search", {
+      const results = await apiFetch<C.Requirement[]>("/regulatory/requirements/search", {
         method: "POST",
         body: JSON.stringify({
           query: searchQuery,
@@ -98,16 +93,18 @@ export default function RegulatoryHubPage() {
   const activeSource = sources.find((s) => s.id === selectedSourceId) || sources[0];
 
   return (
-    <AppShell>
+    <>
       <div className="space-y-6 max-w-6xl mx-auto">
         {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--border-color)] pb-6">
           <div>
             <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)]">
-              Justice & Regulatory Knowledge Hub
+              {ui("Laws and regulations")}
             </h1>
             <p className="text-xs text-[var(--text-secondary)] mt-1">
-              Multi-Jurisdiction Legal Registry: Bangladesh, European Union, United Kingdom, United States & ISO Standards.
+              {ui(
+                "Multi-Jurisdiction Legal Registry: Bangladesh, European Union, United Kingdom, United States & ISO Standards.",
+              )}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -124,7 +121,7 @@ export default function RegulatoryHubPage() {
             </button>
             <span className="text-xs font-semibold px-3 py-1 rounded-full bg-brand-forest/20 text-brand-mint border border-brand-mint/20 flex items-center gap-1.5 font-mono">
               <Sparkles className="w-3.5 h-3.5 text-brand-mint" />
-              <span>Authority-Tagged</span>
+              <span>{ui("Authority-Tagged")}</span>
             </span>
           </div>
         </div>
@@ -164,20 +161,14 @@ export default function RegulatoryHubPage() {
                   <span className="text-[10px] font-bold font-mono px-2 py-0.5 rounded bg-[var(--bg-elevated)] text-brand-mint border border-brand-mint/20">
                     {src.code}
                   </span>
-                  <span className="text-[10px] text-[var(--text-secondary)] font-medium">
-                    {src.jurisdiction}
-                  </span>
+                  <span className="text-[10px] text-[var(--text-secondary)] font-medium">{src.jurisdiction}</span>
                 </div>
-                <h3 className="text-xs font-bold text-[var(--text-primary)] mb-1 leading-snug">
-                  {src.title}
-                </h3>
+                <h3 className="text-xs font-bold text-[var(--text-primary)] mb-1 leading-snug">{src.title}</h3>
                 <div className="flex items-center justify-between text-[10px] text-brand-mint/90 mb-1.5 font-mono">
-                  <span>{AUTHORITY_BADGES[src.source_authority_tier] || "Regulatory Source"}</span>
+                  <span>{AUTHORITY_BADGES[src.source_authority_tier ?? ""] || "Regulatory Source"}</span>
                   <span>{src.freshness_status || "Current"}</span>
                 </div>
-                <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2">
-                  {src.description}
-                </p>
+                <p className="text-[11px] text-[var(--text-secondary)] line-clamp-2">{src.description}</p>
               </button>
             );
           })}
@@ -188,11 +179,17 @@ export default function RegulatoryHubPage() {
           <div className="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 space-y-2">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-300">
               <Scale className="w-4 h-4" />
-              <span>Cross-Jurisdiction Legal Conflict Registry ({conflicts.length})</span>
+              <span>
+                {ui("Cross-Jurisdiction Legal Conflict Registry (")}
+                {conflicts.length})
+              </span>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {conflicts.map((cf) => (
-                <div key={cf.conflict_code} className="p-3 rounded-xl bg-[var(--bg-card)] border border-amber-500/20 text-xs space-y-1">
+                <div
+                  key={cf.conflict_code}
+                  className="p-3 rounded-xl bg-[var(--bg-card)] border border-amber-500/20 text-xs space-y-1"
+                >
                   <div className="flex items-center justify-between">
                     <span className="font-mono text-[10px] font-bold text-amber-400">{cf.conflict_code}</span>
                     <span className="text-[10px] text-[var(--text-secondary)]">
@@ -215,12 +212,15 @@ export default function RegulatoryHubPage() {
                 <Globe className="w-4 h-4 text-brand-mint" />
                 <h2 className="text-sm font-bold text-[var(--text-primary)]">{activeSource.title}</h2>
                 <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-                  {AUTHORITY_BADGES[activeSource.source_authority_tier] || activeSource.source_authority_tier}
+                  {AUTHORITY_BADGES[activeSource.source_authority_tier ?? ""] ||
+                    activeSource.source_authority_tier}
                 </span>
               </div>
               <p className="text-xs text-[var(--text-secondary)]">
-                Issuing Authority: <span className="text-[var(--text-primary)] font-semibold">{activeSource.issuing_authority}</span> &bull; Effective:{" "}
-                {activeSource.effective_date} &bull; Verified: {activeSource.last_verified_at || "2026-12-01"}
+                {ui("Issuing Authority:")}{" "}
+                <span className="text-[var(--text-primary)] font-semibold">{activeSource.issuing_authority}</span>{" "}
+                {ui("• Effective:")} {activeSource.effective_date} {ui("• Verified:")}{" "}
+                {activeSource.last_verified_at ?? "Not recorded"}
               </p>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -231,12 +231,12 @@ export default function RegulatoryHubPage() {
                   rel="noreferrer"
                   className="text-xs font-semibold text-brand-mint hover:underline flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)]"
                 >
-                  <span>Official Source</span>
+                  <span>{ui("Official Source")}</span>
                   <ExternalLink className="w-3 h-3" />
                 </a>
               )}
               <span className="text-xs font-mono font-bold text-brand-mint px-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-brand-mint/20">
-                {requirements.length} Obligations
+                {requirements.length} {ui("Obligations")}
               </span>
             </div>
           </div>
@@ -250,7 +250,9 @@ export default function RegulatoryHubPage() {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search regulatory clauses across jurisdictions (e.g. 'log retention', 'MFA', '72 hours', 'erasure')..."
+              placeholder={ui(
+                "Search regulatory clauses across jurisdictions (e.g. 'log retention', 'MFA', '72 hours', 'erasure')...",
+              )}
               className="w-full pl-9 pr-4 py-2.5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand-mint/50"
             />
           </div>
@@ -258,13 +260,13 @@ export default function RegulatoryHubPage() {
             type="submit"
             className="px-5 py-2.5 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] hover:border-brand-mint/40 text-xs font-bold text-[var(--text-primary)] transition-all"
           >
-            Search
+            {ui("Search")}
           </button>
         </form>
 
         {/* Requirements List */}
         {loading ? (
-          <p className="text-xs text-[var(--text-secondary)]">Loading multi-jurisdiction registry...</p>
+          <p className="text-xs text-[var(--text-secondary)]">{ui("Loading multi-jurisdiction registry...")}</p>
         ) : (
           <div className="space-y-3">
             {requirements.map((req) => (
@@ -300,7 +302,9 @@ export default function RegulatoryHubPage() {
                     <div className="flex items-center justify-between text-[10px] font-bold text-brand-mint">
                       <span>{req.title_bn || "বাংলা অনুবাদ"}</span>
                       <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">
-                        {req.is_official_translation ? "Official Translation" : "Unofficial Translation — Original Text Authoritative"}
+                        {req.is_official_translation
+                          ? "Official Translation"
+                          : "Unofficial Translation — Original Text Authoritative"}
                       </span>
                     </div>
                     <p className="text-xs text-[var(--text-primary)] leading-relaxed">{req.description_bn}</p>
@@ -310,11 +314,12 @@ export default function RegulatoryHubPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[var(--text-secondary)]">
                   <span className="flex items-center gap-1.5">
                     <ShieldCheck className="w-3.5 h-3.5 text-brand-mint" />
-                    Section: {req.section_ref || req.req_code} &bull; Effective: {req.effective_date || "Current"}
+                    {ui("Section:")} {req.section_ref || req.req_code} {ui("• Effective:")}{" "}
+                    {req.effective_date || "Current"}
                   </span>
                   <span className="flex items-center gap-1 text-amber-400">
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    Severity: {req.severity}
+                    {ui("Severity:")} <InterfaceLabel value={req.severity} />
                   </span>
                 </div>
               </div>
@@ -322,6 +327,6 @@ export default function RegulatoryHubPage() {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 }

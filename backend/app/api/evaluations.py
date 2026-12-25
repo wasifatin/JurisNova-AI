@@ -11,7 +11,7 @@ router = APIRouter(prefix="/evaluations", tags=["AI Evaluation & Benchmark Suite
 @router.get("/metrics", response_model=EvaluationResponse)
 def get_latest_evaluation_metrics(db: Session = Depends(get_db)):
     run = db.query(EvaluationRun).order_by(EvaluationRun.created_at.desc()).first()
-    if not run:
+    if not run or (run.results_json or {}).get("metric_version") != 2:
         benchmark_results = EvaluationBenchmark.run_benchmark(persist=False)
         run = EvaluationRun(
             total_scenarios=benchmark_results["total_scenarios"],

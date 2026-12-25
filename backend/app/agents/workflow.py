@@ -421,11 +421,14 @@ async def independent_verification_node(state: InvestigationState) -> Investigat
             doc_id = ev.get("document_id")
 
             if m["status"] == "Missing":
-                # Confirm genuinely missing: run corpus search to double check nothing was missed
-                passed_checks += 1
-                m["verification_status"] = "Verified"
-                m["verification_notes"] = "Confirmed absence of compliant operational control in indexed corpus."
-                verification_results.append({"req_code": m["req_code"], "status": "Verified", "confidence": 0.9})
+                reason = "Retrieved evidence was insufficient. A reviewer must confirm the gap."
+                m["verification_status"] = "Unverified"
+                m["verification_notes"] = reason
+                flagged.append({"req_code": m["req_code"], "reason": reason})
+                verification_results.append({
+                    "req_code": m["req_code"], "status": "Unverified", "confidence": 0.0,
+                    "issues": [reason],
+                })
                 continue
 
             ver = RAGEngine.verify_citation_against_corpus(
@@ -443,9 +446,12 @@ async def independent_verification_node(state: InvestigationState) -> Investigat
                 issues.extend(m["contradictions"])
 
             if ver.get("exists") and ver.get("confidence", 0.0) >= 0.70 and not m.get("contradictions"):
-                passed_checks += 1
+                if issues:
+                    flagged.append({"req_code": m["req_code"], "reason": "; ".join(issues)})
+                else:
+                    passed_checks += 1
                 m["verification_status"] = "Verified" if not issues else "Needs Clarification"
-                m["verification_notes"] = ver.get("verification_note") or "Primary chunk citation verified."
+                m["verification_notes"] = "; ".join(issues) or ver.get("verification_note") or "Primary chunk citation verified."
                 verification_results.append({
                     "req_code": m["req_code"],
                     "status": m["verification_status"],
