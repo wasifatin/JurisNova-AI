@@ -9,6 +9,7 @@ from app.services.document_processor import DocumentProcessor
 from app.core.config import settings
 from app.models.all_models import WorkerHeartbeat, Organization
 from app.core.database import engine, Base, SessionLocal, ensure_schema_columns
+from app.db.demo_integrity import seed_integrity_samples
 from app.db.seed import seed_database, seed_reference_data
 from app.db.governance_seed import seed_governance_data
 from app.db.knowledge_seed import seed_justice_knowledge_layer
@@ -64,6 +65,7 @@ async def lifespan(fastapi_app: FastAPI):
     if settings.DEMO_MODE:
         seed_database()
         seed_governance_data()
+        seed_integrity_samples()
     else:
         with SessionLocal() as db:
             seed_reference_data(db)

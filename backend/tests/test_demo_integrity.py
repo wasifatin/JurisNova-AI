@@ -1,0 +1,47 @@
+from hashlib import sha256
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from app.core.database import SessionLocal
+from app.db.demo_integrity import AUDIT_FILES, POLICIES, SAMPLES, seed_integrity_samples
+from app.models.all_models import Document
+from main import app
+
+
+def test_demo_library_integrity_and_restart():
+    names = set(AUDIT_FILES) | set(POLICIES.values())
+    with TestClient(app) as client:
+        def records():
+            return [d for d in client.get("/api/v1/documents").json() if d["file_name"] in names]
+
+        rows = records()
+        assert len(rows) == len(names) == 7
+        assert {row["file_name"] for row in rows} == names
+        seed_integrity_samples()
+        assert [d["id"] for d in records()] == [d["id"] for d in rows]
+        for row in rows:
+            name = row["file_name"]
+            expected = name != "Access-Log.txt"
+            assert row["status"] == "indexed" and row["chunk_count"] > 0
+            assert row["integrity_status"] == ("INTEGRITY VERIFIED" if expected else "INTEGRITY CHECK FAILED")
+            with SessionLocal() as db:
+                path = Path(db.get(Document, row["id"]).file_path)
+                assert not path.samefile(SAMPLES / name)
+                assert (path.read_bytes() == (SAMPLES / name).read_bytes()) == expected
+            result = client.post(f"/api/v1/documents/{row['id']}/verify").json()
+            assert result["verified"] is expected
+            assert result["sha256_hash"] == sha256((SAMPLES / name).read_bytes()).hexdigest()
+            assert result["recalculated_hash"] == sha256(path.read_bytes()).hexdigest()
+
+
+def test_policy_sample_uploads():
+    with TestClient(app) as client:
+        for name in POLICIES.values():
+            response = client.post("/api/v1/documents/upload",
+                                   files={"file": ("test-" + name, (SAMPLES / name).read_bytes())})
+            assert response.is_success, response.text
+            doc = response.json()
+            assert doc["status"] == "indexed" and doc["chunk_count"] > 0
+            assert client.post(f"/api/v1/documents/{doc['id']}/verify").json()["verified"]
+            assert client.delete(f"/api/v1/documents/{doc['id']}").is_success

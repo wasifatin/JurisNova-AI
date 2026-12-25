@@ -276,3 +276,13 @@ Copyright © 2026 JurisNova AI Authors & Contributors.
 *Justice · Intelligence · Future*
 
 </div>
+
+## Demo document integrity
+
+Start the API with demo mode enabled and open **Document Library**. The [sample files](backend/app/db/integrity_samples/) are fictional training material. Use **Verify Integrity** to compare each stored copy with its original SHA-256 fingerprint.
+
+- Access-Review.pdf, Removal-Record.docx and Closure-Checklist.md should verify.
+- Access-Log.txt should fail. Demo setup adds a line to the stored copy after indexing. Uploading the clean original separately should pass.
+- The incident escalation framework, privileged access specification and data retention policy should all verify. Their example deadlines and controls are fictional.
+
+Demo setup keeps existing fingerprints on restart. Production startup skips these samples.
