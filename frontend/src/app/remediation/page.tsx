@@ -125,7 +125,7 @@ export default function RemediationManagementPage() {
 
         {/* Governance Banner */}
         <div className="p-4 rounded-xl bg-brand-forest/15 border border-brand-mint/20 flex items-center justify-between text-xs text-brand-mint">
-          <div className="flex items-center gap-2.5">
+          <div className="flex min-w-0 items-center gap-2.5 break-words">
             <ShieldAlert className="w-4 h-4 text-brand-bright" />
             <span>
               {ui(
@@ -144,7 +144,7 @@ export default function RemediationManagementPage() {
             <button
               key={st}
               onClick={() => setFilter(st)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap shrink-0 transition-all ${
                 filter === st
                   ? "bg-brand-emerald text-dark-bg font-bold shadow-glow-sm"
                   : "bg-[var(--bg-card)] text-[var(--text-secondary)] border border-[var(--border-color)] hover:text-[var(--text-primary)]"
@@ -171,7 +171,7 @@ export default function RemediationManagementPage() {
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span
                     className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded font-mono ${
                       task.priority === "Critical"
@@ -211,7 +211,7 @@ export default function RemediationManagementPage() {
                   {task.approved_by && ` (${task.approved_by})`}
                 </span>
 
-                <div className="flex items-center gap-2">
+                <div className="flex min-w-0 flex-wrap items-center gap-2">
                   {task.approval_status === "Pending Review" && (
                     <>
                       <button
@@ -230,13 +230,13 @@ export default function RemediationManagementPage() {
                   )}
 
                   {task.status !== "Completed" && task.approval_status === "Approved" && (
-                    <div className="flex items-center gap-2">
+                    <div className="flex min-w-0 flex-wrap items-center gap-2">
                       <input
                         type="text"
                         placeholder={ui("Log completion evidence hash or PR...")}
                         value={evidenceInput[task.id] || ""}
                         onChange={(e) => setEvidenceInput({ ...evidenceInput, [task.id]: e.target.value })}
-                        className="px-2.5 py-1 rounded bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand-mint/50"
+                        className="min-w-0 w-full sm:w-auto px-2.5 py-1 rounded bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand-mint/50"
                       />
                       <button
                         onClick={() => handleSubmitEvidence(task.id)}
@@ -317,7 +317,7 @@ export default function RemediationManagementPage() {
                   </div>
                 </div>
 
-                <div className="flex justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
+                <div className="flex flex-wrap justify-end gap-2 pt-3 border-t border-[var(--border-color)]">
                   <button
                     type="button"
                     onClick={() => setShowCreateModal(false)}
