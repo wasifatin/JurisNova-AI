@@ -256,7 +256,7 @@ print(json.dumps(EvaluationBenchmark.run_benchmark(), indent=2))
 | **Event** | AI Builders World Congress 2026 |
 | **Track** | GovernanceIQ — Legal, Compliance & Trust Technologies |
 | **Team Lead** | Md. Tanvir Hossain |
-| **Team Members** | Fatin Sharhad · Tahmid Islam · Muskan Meheg |
+| **Team Members** | Fatin Sharhad · Tahmid Islam · Muskan Meheg Oyishi |
 | **Tagline** | *Governance Intelligence. Compliance Clarity. Trusted Decisions.* |
 
 ---
@@ -269,3 +269,10 @@ Copyright © 2026 JurisNova AI Authors & Contributors.
 
 ---
 
+<div align="center">
+
+**JurisNova AI** · Built for AI Builders World Congress 2026 · GovernanceIQ Challenge
+
+*Justice · Intelligence · Future*
+
+</div>
