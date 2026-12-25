@@ -71,7 +71,11 @@ test("failed upload keeps file available for retry", async ({ page }) => {
   );
   await page.goto("/documents");
   const input = page.locator("input[type=file]");
-  await input.setInputFiles({ name: "blank-test.txt", mimeType: "text/plain", buffer: Buffer.from(" ") });
+  await input.setInputFiles({
+    name: "blank-test.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(" "),
+  });
   await page.getByRole("button", { name: "Ingest Document" }).click();
   await expect(page.locator("main").getByRole("alert")).toContainText("No searchable text");
   await expect(input).toHaveValue(/blank-test.txt/);
@@ -127,7 +131,9 @@ test("successful background indexing and detail", async ({ page }) => {
   await page.getByPlaceholder(/Filter policies/).fill("harbor.txt");
   await expect(row).toBeVisible();
   const card = page.getByRole("article").filter({ has: row });
-  const response = page.waitForResponse((r) => r.url().endsWith("/verify") && r.request().method() === "POST");
+  const response = page.waitForResponse(
+    (r) => r.url().endsWith("/verify") && r.request().method() === "POST",
+  );
   await card.getByRole("button", { name: "Verify Integrity" }).click();
   const checked = await (await response).json();
   expect(checked.verified).toBe(true);
@@ -147,7 +153,9 @@ test("successful background indexing and detail", async ({ page }) => {
 });
 
 test("offline dashboard and failed PDF export do not invent results", async ({ page }) => {
-  await page.route("**/dashboard/stats", (route) => route.abort(), { times: 1 });
+  await page.route("**/dashboard/stats", (route) => route.abort(), {
+    times: 1,
+  });
   await page.goto("/dashboard");
   await expect(page.getByText(/Dashboard unavailable/)).toBeVisible();
   await page.getByRole("button", { name: "Retry" }).click();
@@ -173,7 +181,9 @@ test("a rejected remediation write leaves the proposed task pending", async ({ p
   const approve = page.getByRole("button", { name: "Authorize Action" });
   const before = await approve.count();
   expect(before).toBeGreaterThan(0);
-  await page.route("**/approve", (route) => route.fulfill({ status: 422, json: { detail: "Action rejected" } }));
+  await page.route("**/approve", (route) =>
+    route.fulfill({ status: 422, json: { detail: "Action rejected" } }),
+  );
   await approve.first().click();
   await expect(page.locator("main").getByRole("alert")).toContainText("Action rejected");
   await expect(approve).toHaveCount(before);
@@ -304,26 +314,30 @@ test("library distinguishes missing fingerprints, mismatches and network errors"
     route.fulfill({
       json: [
         { ...record, id: "old", title: "Legacy copy" },
-        { ...record, id: "recent", sha256_hash: hash, integrity_status: "INTEGRITY VERIFIED" },
+        { ...record, id: "recent" },
       ],
     }),
   );
   let count = 0;
   await page.route("**/documents/*/verify", (route) =>
-    ++count === 1
+    route.request().url().endsWith("/old/verify")
       ? route.fulfill({
-          json: {
-            document_id: "recent",
-            verified: false,
-            status: "INTEGRITY CHECK FAILED",
-            sha256_hash: hash,
-            recalculated_hash: "b".repeat(64),
-            verified_at: "2026-12-25T12:00:00Z",
-            reason: "Hashes differ",
-            scope_notice: "Test notice",
-          },
+          json: { document_id: "old", sha256_hash: null, verified: false },
         })
-      : route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
+      : ++count === 1
+        ? route.fulfill({
+            json: {
+              document_id: "recent",
+              verified: false,
+              status: "INTEGRITY CHECK FAILED",
+              sha256_hash: hash,
+              recalculated_hash: "b".repeat(64),
+              verified_at: "2026-12-25T12:00:00Z",
+              reason: "Hashes differ",
+              scope_notice: "Test notice",
+            },
+          })
+        : route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
   );
   await page.goto("/documents");
   const old = page.getByRole("article").filter({ hasText: "Legacy copy" });

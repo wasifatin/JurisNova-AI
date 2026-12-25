@@ -118,6 +118,11 @@ def verify_document_record(
     verified_at = datetime.now(timezone.utc)
     result = verify_file_integrity(doc.file_path, doc.sha256_hash)
 
+    if (doc.doc_metadata or {}).get("integrity_reference") == "demo_original":
+        result["scope_notice"] = "Compared with the bundled demo original. No upload fingerprint was available."
+        if result["verified"]:
+            result["reason"] = "The file matches the bundled demo original."
+
     doc.integrity_status = result["status"]
     doc.last_verified_at = verified_at
 

@@ -1,4 +1,5 @@
 """Install byte-backed examples only in the built-in demo organization."""
+import re
 from pathlib import Path
 from uuid import uuid4
 
@@ -28,6 +29,23 @@ def seed_integrity_samples():
         if not org or not actor:
             return
         docs = db.query(Document).filter_by(organization_id=org.id)
+        # Recover legacy uploads before deciding which demo records are missing.
+        # Never trust the current stored bytes as their own original fingerprint.
+        names = (*AUDIT_FILES, *POLICIES.values())
+        legacy = docs.filter(Document.sha256_hash.in_([""]) | Document.sha256_hash.is_(None)).all()
+        for doc in legacy:
+            metadata = doc.doc_metadata or {}
+            digest = metadata.get("sha256_hash")
+            if isinstance(digest, str) and re.fullmatch(r"[a-fA-F0-9]{64}", digest):
+                doc.sha256_hash = digest.lower()
+            elif doc.file_name in names and Path(doc.file_path).is_file():
+                doc.sha256_hash = compute_sha256_bytes((SAMPLES / doc.file_name).read_bytes())
+                doc.doc_metadata = {**metadata, "integrity_reference": "demo_original"}
+            else:
+                continue
+            doc.hash_algorithm = HASH_ALGORITHM
+            verify_document_record(db, doc, record_audit=False)
+
         for key, name in POLICIES.items():
             doc = docs.filter_by(id=key, file_name=name).first()
             # Only replace the original seed placeholders, never real evidence.

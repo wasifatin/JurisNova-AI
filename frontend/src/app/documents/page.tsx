@@ -7,7 +7,16 @@ import type * as C from "@/lib/contracts";
 import React, { useState, useEffect } from "react";
 import { apiFetch } from "@/lib/api";
 import Link from "next/link";
-import { FileText, Upload, Search, Trash2, Layers, ShieldCheck, Fingerprint, ShieldAlert } from "lucide-react";
+import {
+  FileText,
+  Upload,
+  Search,
+  Trash2,
+  Layers,
+  ShieldCheck,
+  Fingerprint,
+  ShieldAlert,
+} from "lucide-react";
 
 export default function DocumentsPage() {
   const ui = useUiText();
@@ -41,7 +50,9 @@ export default function DocumentsPage() {
   }, []);
 
   useEffect(() => {
-    const inProgress = documents.some((d) => ["queued", "extracting", "chunking", "embedding"].includes(d.status));
+    const inProgress = documents.some((d) =>
+      ["queued", "extracting", "chunking", "embedding"].includes(d.status),
+    );
     if (!inProgress) return;
     const timer = setInterval(loadDocuments, 2500);
     return () => clearInterval(timer);
@@ -139,7 +150,9 @@ export default function DocumentsPage() {
         <div className="p-5 rounded-2xl bg-[var(--bg-card)] border border-[var(--border-color)] glass-panel">
           <h2 className="text-xs font-bold uppercase tracking-wider text-brand-mint mb-3 flex items-center gap-2">
             <Upload className="w-4 h-4 text-brand-bright" />
-            <span>{bn ? "নীতিমালা, মানদণ্ড বা পদ্ধতি আপলোড করুন" : "Ingest Policy, Standard, or Procedure"}</span>
+            <span>
+              {bn ? "নীতিমালা, মানদণ্ড বা পদ্ধতি আপলোড করুন" : "Ingest Policy, Standard, or Procedure"}
+            </span>
           </h2>
 
           <form onSubmit={handleUpload} className="flex flex-col sm:flex-row items-center gap-3">
@@ -217,7 +230,12 @@ export default function DocumentsPage() {
                 setDocuments((current) =>
                   current.map((item) =>
                     item.id === result.document_id
-                      ? { ...item, integrity_status: result.status, last_verified_at: result.verified_at }
+                      ? {
+                          ...item,
+                          sha256_hash: result.sha256_hash,
+                          integrity_status: result.status,
+                          last_verified_at: result.verified_at,
+                        }
                       : item,
                   ),
                 )
@@ -246,6 +264,7 @@ function DocumentCard({
   const [failed, setFailed] = useState(false);
   const [missing, setMissing] = useState(false);
   const hash = doc.sha256_hash;
+  const demoReference = doc.doc_metadata?.integrity_reference === "demo_original";
   const processing = ["queued", "extracting", "chunking", "embedding"].includes(doc.status);
   const verified = result ? result.verified : doc.integrity_status === "INTEGRITY VERIFIED";
   const status =
@@ -263,16 +282,17 @@ function DocumentCard({
   const Icon = verified ? ShieldCheck : ShieldAlert;
   const tone = verified ? "bg-brand-forest/10 text-brand-mint" : "bg-red-500/10 text-red-400";
   async function verify() {
-    if (!hash) {
-      setMissing(true);
-      return;
-    }
+    setMissing(false);
     setBusy(true);
     setFailed(false);
     setResult(null);
     try {
       const data = await apiFetch<C.Integrity>("/documents/" + doc.id + "/verify", { method: "POST" });
       if (data.document_id !== doc.id) throw new Error("Unexpected document");
+      if (!data.sha256_hash) {
+        setMissing(true);
+        return;
+      }
       onChecked(data);
       setResult(data);
     } catch {
@@ -299,7 +319,9 @@ function DocumentCard({
               </span>
               {status && (
                 <span
-                  className={"inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold " + tone}
+                  className={
+                    "inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-bold " + tone
+                  }
                 >
                   <Icon size={14} />
                   {status}
@@ -314,9 +336,10 @@ function DocumentCard({
               &bull; {doc.page_count} {ui("Pages •")} {doc.chunk_count} {ui("Semantic Chunks")}
             </p>
             <p className="mt-1 flex items-center gap-1 text-xs font-mono text-[var(--text-secondary)]">
+              {demoReference && (bn ? "ডেমো মূল কপি · " : "Demo original · ")}
               <Fingerprint size={15} /> SHA-256 ·{" "}
               <span title={hash || undefined}>
-                {hash ? hash.slice(0, 16) + "…" + hash.slice(-12) : bn ? "সংরক্ষিত হয়নি" : "Not recorded"}
+                {hash ? hash.slice(0, 16) + "…" + hash.slice(-12) : bn ? "যাচাই করুন" : "Check fingerprint"}
               </span>
             </p>
           </div>
@@ -357,8 +380,8 @@ function DocumentCard({
         {missing && (
           <p className="mt-3 text-sm">
             {bn
-              ? "আপলোডের সময় ফিঙ্গারপ্রিন্ট সংরক্ষিত হয়নি। তাই এই কপি যাচাই করা যাবে না।"
-              : "This copy cannot be verified because no fingerprint was recorded at upload."}
+              ? "এই কপির ফিঙ্গারপ্রিন্ট নেই। মূল ফাইলটি আবার আপলোড করুন।"
+              : "The server has no fingerprint for this copy. Upload the original file again to start tracking it."}
           </p>
         )}
         {failed && (
@@ -394,7 +417,9 @@ function DocumentCard({
             </div>
             <p className="italic text-[var(--text-secondary)]">
               {bn
-                ? "এই পরীক্ষা আপলোডের পর ফাইল বদলেছে কি না জানায়। এটি নথির আইনি সত্যতা বা লেখকের পরিচয় প্রমাণ করে না।"
+                ? demoReference
+                  ? "ডেমোর মূল কপির সঙ্গে তুলনা করা হয়েছে।"
+                  : "এই পরীক্ষা আপলোডের পর ফাইল বদলেছে কি না জানায়। এটি নথির আইনি সত্যতা বা লেখকের পরিচয় প্রমাণ করে না।"
                 : result.scope_notice}
             </p>
           </div>

@@ -45,3 +45,26 @@ def test_policy_sample_uploads():
             assert doc["status"] == "indexed" and doc["chunk_count"] > 0
             assert client.post(f"/api/v1/documents/{doc['id']}/verify").json()["verified"]
             assert client.delete(f"/api/v1/documents/{doc['id']}").is_success
+
+
+def test_legacy_demo_uploads_use_independent_references():
+    with TestClient(app) as client:
+        for name, edited in [("Access-Review.pdf", False), ("Access-Log.txt", True)]:
+            data = (SAMPLES / name).read_bytes() + (b"edited" if edited else b"")
+            doc = client.post("/api/v1/documents/upload", files={"file": (name, data)}).json()
+            try:
+                with SessionLocal() as db:
+                    row = db.get(Document, doc["id"])
+                    row.sha256_hash = None
+                    row.doc_metadata = {}
+                    row.integrity_status = None
+                    db.commit()
+                seed_integrity_samples()
+                row = client.get(f"/api/v1/documents/{doc['id']}").json()
+                assert row["doc_metadata"]["integrity_reference"] == "demo_original"
+                assert row["sha256_hash"] == sha256((SAMPLES / name).read_bytes()).hexdigest()
+                result = client.post(f"/api/v1/documents/{doc['id']}/verify").json()
+                assert result["verified"] is not edited
+                assert "demo original" in result["scope_notice"]
+            finally:
+                client.delete(f"/api/v1/documents/{doc['id']}")
