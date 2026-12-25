@@ -68,3 +68,35 @@ def test_legacy_demo_uploads_use_independent_references():
                 assert "demo original" in result["scope_notice"]
             finally:
                 client.delete(f"/api/v1/documents/{doc['id']}")
+
+
+def test_existing_demo_without_policy_placeholders(monkeypatch, tmp_path):
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import sessionmaker
+    from app.api import documents
+    from app.core.database import Base
+    from app.db import demo_integrity
+    from app.models.all_models import Organization, User
+
+    engine = create_engine("sqlite://")
+    Base.metadata.create_all(engine)
+    sessions = sessionmaker(bind=engine)
+    monkeypatch.setattr(demo_integrity, "SessionLocal", sessions)
+    monkeypatch.setattr(documents, "SessionLocal", sessions)
+    monkeypatch.setattr(demo_integrity.settings, "UPLOAD_DIR", str(tmp_path))
+    with sessions() as db:
+        db.add(Organization(id="org-acme-fintech-01", name="Demo", slug="demo"))
+        db.add(User(id="usr-super-admin-01", email="demo@example.org",
+                    hashed_password="unused", full_name="Demo"))
+        db.commit()
+
+    seed_integrity_samples()
+    seed_integrity_samples()
+    with sessions() as db:
+        assert db.query(Document).count() == 7
+        for key, name in POLICIES.items():
+            doc = db.query(Document).filter_by(file_name=name).one()
+            assert (doc.title, doc.category) == demo_integrity.POLICY_DETAILS[key]
+            assert doc.status == "indexed" and doc.chunk_count > 0
+            assert doc.integrity_status == "INTEGRITY VERIFIED"
+            assert Path(doc.file_path).read_bytes() == (SAMPLES / name).read_bytes()

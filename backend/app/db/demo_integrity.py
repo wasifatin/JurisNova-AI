@@ -15,6 +15,11 @@ POLICIES = {
     "doc-access-control-02": "Access_Control_Standard_v3.1.docx",
     "doc-incident-resp-03": "Incident_Escalation_Framework_v1.8.pdf",
 }
+POLICY_DETAILS = {
+    "doc-data-retention-01": ("Enterprise Data Retention & Storage Policy", "Internal Policy"),
+    "doc-access-control-02": ("Identity & Privileged Access Control Specification", "Internal Policy"),
+    "doc-incident-resp-03": ("Cybersecurity Incident Escalation Framework", "Procedure"),
+}
 AUDIT_FILES = ("Access-Review.pdf", "Removal-Record.docx", "Closure-Checklist.md", "Access-Log.txt")
 
 
@@ -46,10 +51,15 @@ def seed_integrity_samples():
             doc.hash_algorithm = HASH_ALGORITHM
             verify_document_record(db, doc, record_audit=False)
 
+        # Older demo databases can have the organization but no policy placeholders.
+        pending = {}
         for key, name in POLICIES.items():
             doc = docs.filter_by(id=key, file_name=name).first()
+            if doc is None:
+                pending[name] = POLICY_DETAILS[key]
+                continue
             # Only replace the original seed placeholders, never real evidence.
-            if not doc or doc.sha256_hash or Path(doc.file_path).exists():
+            if doc.sha256_hash or Path(doc.file_path).exists():
                 continue
             data = (SAMPLES / name).read_bytes()
             target = uploads / f"{org.id}_{uuid4().hex}{Path(name).suffix}"
@@ -68,14 +78,17 @@ def seed_integrity_samples():
             verify_document_record(db, doc, record_audit=False)
 
         for name in AUDIT_FILES:
+            title = "Demo - " + Path(name).stem.replace("-", " ")
+            if name == "Access-Log.txt":
+                title += " (edited copy)"
+            pending[name] = (title, "Audit Evidence")
+
+        for name, (title, category) in pending.items():
             source = SAMPLES / name
             data = source.read_bytes()
             if docs.filter_by(file_name=name, sha256_hash=compute_sha256_bytes(data)).first():
                 continue
-            title = "Demo - " + source.stem.replace("-", " ")
-            if name == "Access-Log.txt":
-                title += " (edited copy)"
-            doc = store_upload(data, name, source.suffix[1:], title, "Audit Evidence",
+            doc = store_upload(data, name, source.suffix[1:], title, category,
                                "Bangladesh", "internal_policy", "en", org, actor, db)
             key = doc.id
             db.commit()
