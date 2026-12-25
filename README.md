@@ -269,4 +269,10 @@ Copyright © 2026 JurisNova AI Authors & Contributors.
 
 ---
 
+<div align="center">
 
+**JurisNova AI** · Built for AI Builders World Congress 2026 · GovernanceIQ Challenge
+
+*Justice · Intelligence · Future*
+
+</div>
