@@ -50,8 +50,13 @@ for (const bn of [false, true]) {
         await page.screenshot({ path: "../.review-env/" + path + "-" + bn + ".png" });
       await page.setViewportSize({ width: 390, height: 844 });
       await page.evaluate(() => document.fonts.ready);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-      expect.soft(overflow, path).toBeLessThanOrEqual(1);
+      // Responsive charts resize through ResizeObserver after the viewport changes.
+      await expect
+        .poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth), {
+          message: path,
+          timeout: 3000,
+        })
+        .toBeLessThanOrEqual(1);
       await page.setViewportSize({ width: 1280, height: 720 });
     }
   });
