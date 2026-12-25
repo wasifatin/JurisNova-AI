@@ -3,6 +3,7 @@ import json
 from fastapi.responses import StreamingResponse
 from datetime import datetime, timezone
 from typing import List, Optional
+from app.models.all_models import Document
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 from app.core.database import get_db
@@ -181,6 +182,11 @@ async def run_compliance_investigation(
         db.add(assessment)
         db.flush()
 
+        # Snapshot the in-scope fingerprints at assessment time.
+        source_ids = {(m.get("evidence") or {}).get("document_id") for m in mappings} - {None}
+        sources = {d.id: d for d in db.query(Document).filter(
+            Document.organization_id == org.id, Document.id.in_(source_ids)
+        )} if source_ids else {}
         for m in mappings:
             ctrl = (
                 db.query(Control)
@@ -209,11 +215,14 @@ async def run_compliance_investigation(
             db.add(finding)
             db.flush()
 
-            ev_data = m.get("evidence", {})
-            if ev_data.get("document_id"):
+            ev_data = m.get("evidence") or {}
+            source = sources.get(ev_data.get("document_id"))
+            if source:
                 ev = Evidence(
                     finding_id=finding.id,
-                    document_id=ev_data["document_id"],
+                    document_id=source.id,
+                    document_sha256=source.sha256_hash,
+                    document_integrity_status=source.integrity_status,
                     document_name=ev_data.get("document_name", "Policy Document"),
                     chunk_id=ev_data.get("chunk_id"),
                     page_number=ev_data.get("page_number", 1),

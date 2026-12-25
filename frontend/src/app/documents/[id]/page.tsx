@@ -18,6 +18,26 @@ export default function DocumentDetailsPage() {
   const docId = params.id as string;
   const [doc, setDoc] = useState<C.Document | null>(null);
   const [chunks, setChunks] = useState<C.DocumentChunk[]>([]);
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState(false);
+
+  async function verify() {
+    if (!doc || checking) return;
+    setChecking(true);
+    setError(false);
+    try {
+      const result = await apiFetch<C.Integrity>("/documents/" + doc.id + "/verify", { method: "POST" });
+      setDoc((current) =>
+        current?.id === result.document_id
+          ? { ...current, integrity_status: result.status, last_verified_at: result.verified_at }
+          : current,
+      );
+    } catch {
+      setError(true);
+    } finally {
+      setChecking(false);
+    }
+  }
   const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
@@ -77,6 +97,55 @@ export default function DocumentDetailsPage() {
           </div>
         )}
 
+        {doc && (
+          <section className="hemla-card p-5 space-y-3 border bg-[var(--bg-card)]">
+            <div className="flex flex-wrap justify-between items-center gap-3">
+              <h2 className="font-bold">{bn ? "মূল ফাইল যাচাই" : "File integrity"}</h2>
+              {doc.sha256_hash && (
+                <button
+                  className="rounded-lg px-4 py-2 bg-brand-mint text-dark-bg text-sm font-bold"
+                  disabled={checking}
+                  onClick={verify}
+                >
+                  {checking ? (bn ? "যাচাই চলছে…" : "Checking…") : bn ? "ফাইল যাচাই করুন" : "Verify file"}
+                </button>
+              )}
+            </div>
+            {doc.sha256_hash && <p className="font-mono text-xs break-all">SHA-256 · {doc.sha256_hash}</p>}
+            <p
+              role="status"
+              className={doc.integrity_status === "INTEGRITY CHECK FAILED" ? "text-red-400" : "text-sm"}
+            >
+              {!doc.sha256_hash
+                ? bn
+                  ? "আপলোডের সময় ফিঙ্গারপ্রিন্ট সংরক্ষিত হয়নি।"
+                  : "No fingerprint was recorded at upload."
+                : error
+                  ? bn
+                    ? "যাচাই করা যায়নি। আবার চেষ্টা করুন।"
+                    : "Check unavailable. Please retry."
+                  : doc.integrity_status === "INTEGRITY VERIFIED"
+                    ? bn
+                      ? "ফাইলটি মূল কপির সঙ্গে মিলেছে"
+                      : "File matches the upload"
+                    : doc.integrity_status === "INTEGRITY CHECK FAILED"
+                      ? bn
+                        ? "ফাইলটি মেলেনি বা পড়া যায়নি।"
+                        : "File differs from the upload or could not be read."
+                      : bn
+                        ? "যাচাই হয়নি"
+                        : "Not verified"}
+              {!error &&
+                doc.last_verified_at &&
+                " · " + new Date(doc.last_verified_at).toLocaleString(bn ? "bn-BD" : "en-GB")}
+            </p>
+            <p className="text-xs text-[var(--text-secondary)]">
+              {bn
+                ? "এই পরীক্ষা শুধু ফাইলের পরিবর্তন শনাক্ত করে। এটি নথির আইনি সত্যতা প্রমাণ করে না।"
+                : "This check detects changes to the uploaded bytes. It cannot establish legal authenticity."}
+            </p>
+          </section>
+        )}
         {/* Chunks List */}
         <div className="space-y-4">
           <div className="flex items-center justify-between">

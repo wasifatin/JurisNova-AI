@@ -52,7 +52,24 @@ class DocumentChunkResponse(BaseModel):
 
     model_config = ConfigDict(from_attributes=True)
 
+class IntegrityResponse(BaseModel):
+    document_id: str
+    file_name: str
+    sha256_hash: Optional[str]
+    recalculated_hash: Optional[str]
+    algorithm: str
+    status: str
+    verified: bool
+    verified_at: datetime
+    reason: str
+    scope_notice: str
+
+
 class DocumentResponse(BaseModel):
+    sha256_hash: Optional[str] = None
+    hash_algorithm: Optional[str] = None
+    integrity_status: Optional[str] = None
+    last_verified_at: Optional[datetime] = None
     id: str
     organization_id: str
     title: str
@@ -139,6 +156,8 @@ class ControlResponse(BaseModel):
 
 # ----------------- Evidence & Findings -----------------
 class EvidenceResponse(BaseModel):
+    document_sha256: Optional[str] = None
+    document_integrity_status: Optional[str] = None
     id: str
     document_id: str
     document_name: str

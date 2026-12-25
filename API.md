@@ -94,6 +94,14 @@ Accepts PDF, DOCX, TXT and Markdown. Set the multipart field defer_indexing=true
 * **Request:** Multipart form data (`file`, `title`, `category`).
 * **Response:** `200 OK` Document record with page and chunk counts.
 
+New uploads record a SHA-256 fingerprint of the original bytes and check the file after writing it. The worker checks again before extraction. Existing documents without an upload fingerprint remain unverified.
+
+### POST /documents/{id}/verify
+
+Checks the stored file against its original fingerprint and records an audit event. The caller must belong to the document workspace. A pending indexing job returns 409. A completed check returns 200, including when the file has changed or cannot be read. Check the verified boolean, reason, verified_at, sha256_hash and recalculated_hash fields. A match only confirms byte equality with the upload. It cannot establish legal authenticity.
+
+MCP document resources report the latest recorded result. New assessment citations retain a snapshot of the fingerprint and status at assessment time.
+
 ### `GET /documents`
 Lists all document records for the authenticated organization.
 

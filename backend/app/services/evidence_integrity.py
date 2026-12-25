@@ -71,7 +71,15 @@ def verify_file_integrity(
             "scope_notice": INTEGRITY_SCOPE_NOTICE,
         }
 
-    recalculated = compute_sha256_file(path).lower()
+    try:
+        recalculated = compute_sha256_file(path).lower()
+    except OSError:
+        return {
+            "status": INTEGRITY_CHECK_FAILED, "verified": False,
+            "expected_hash": normalized_expected, "recalculated_hash": None,
+            "algorithm": HASH_ALGORITHM, "reason": "Stored file could not be read.",
+            "scope_notice": INTEGRITY_SCOPE_NOTICE,
+        }
     is_match = hmac.compare_digest(recalculated, normalized_expected)
 
     if is_match:

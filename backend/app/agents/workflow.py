@@ -206,7 +206,10 @@ async def evidence_retrieval_node(state: InvestigationState) -> InvestigationSta
     # Merge any internal policy chunks not already present from MCP evidence search
     merged = list(state.get("extracted_policies", []))
     seen_ids = {item.get("chunk_id") for item in merged}
+    selected = set(state.get("document_ids") or [])
     for ev in retrieved_evidence:
+        if selected and ev.get("source_identity") not in selected:
+            continue
         if ev.get("source_authority_tier") == "internal_policy" and ev.get("evidence_id") not in seen_ids:
             merged.append({
                 "document_id": ev.get("source_identity"),

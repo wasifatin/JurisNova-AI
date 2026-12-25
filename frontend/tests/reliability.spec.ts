@@ -131,6 +131,10 @@ test("successful background indexing and detail", async ({ page }) => {
     .first()
     .click();
   await expect(page.getByText(/Harbor permits expire annually/).first()).toBeVisible();
+  const check = page.waitForResponse((r) => r.url().endsWith("/verify") && r.request().method() === "POST");
+  await page.getByRole("button", { name: "Verify file" }).click();
+  expect((await check).ok()).toBeTruthy();
+  await expect(page.getByText(/File matches the upload/)).toBeVisible();
 });
 
 test("offline dashboard and failed PDF export do not invent results", async ({ page }) => {

@@ -844,6 +844,10 @@ def build_jurisnova_mcp_server(
             )
             payload = {
                 "document_id": doc.id,
+                "sha256_hash": doc.sha256_hash,
+                "hash_algorithm": doc.hash_algorithm,
+                "integrity_status": doc.integrity_status,
+                "last_verified_at": doc.last_verified_at.isoformat() if doc.last_verified_at else None,
                 "title": doc.title,
                 "category": doc.category,
                 "jurisdiction": doc.jurisdiction,

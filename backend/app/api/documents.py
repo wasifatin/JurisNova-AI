@@ -1,3 +1,9 @@
+from datetime import datetime, timezone
+from fastapi import Request
+from app.schemas.schemas import IntegrityResponse
+from app.services.evidence_integrity import (
+    HASH_ALGORITHM, INTEGRITY_VERIFIED, compute_sha256_bytes, verify_document_record, verify_file_integrity,
+)
 import logging
 from pathlib import Path
 import time
@@ -11,7 +17,7 @@ from app.core.database import get_db, SessionLocal
 from app.core.config import settings
 from app.models.all_models import Document, DocumentChunk, DocumentVersion, AuditLog, User, IndexJob
 from app.schemas.schemas import DocumentResponse, DocumentChunkResponse
-from app.api.deps import get_current_org, require_roles
+from app.api.deps import get_current_org, get_current_user, require_roles
 from app.services.document_processor import DocumentProcessor
 from app.services.embedding_service import EmbeddingService
 from app.services.rag_engine import RAGEngine
@@ -73,6 +79,11 @@ def store_upload(content_bytes, raw_filename, ext, title, category, jurisdiction
     with open(file_path, "wb") as buffer:
         buffer.write(content_bytes)
 
+    digest = compute_sha256_bytes(content_bytes)
+    if not verify_file_integrity(file_path, digest)["verified"]:
+        Path(file_path).unlink(missing_ok=True)
+        raise HTTPException(500, "Stored upload did not match the original file")
+    verified_at = datetime.now(timezone.utc)
     file_size = len(content_bytes)
 
     doc_record = Document(
@@ -87,7 +98,15 @@ def store_upload(content_bytes, raw_filename, ext, title, category, jurisdiction
         jurisdiction=jurisdiction,
         language=language,
         status="queued",
-        doc_metadata={"uploader": user.full_name, "version": "1.0"},
+        sha256_hash=digest,
+        hash_algorithm=HASH_ALGORITHM,
+        integrity_status=INTEGRITY_VERIFIED,
+        last_verified_at=verified_at,
+        doc_metadata={
+            "uploader": user.full_name, "version": "1.0",
+            "sha256_hash": digest, "hash_algorithm": HASH_ALGORITHM,
+            "integrity_status": INTEGRITY_VERIFIED, "last_verified_at": verified_at.isoformat(),
+        },
     )
     try:
         db.add(doc_record)
@@ -150,6 +169,11 @@ def index_document(db, doc_record, user, token):
     try:
         doc_record.status = "extracting"
         commit_stage()
+        if doc_record.sha256_hash and not verify_file_integrity(file_path, doc_record.sha256_hash)["verified"]:
+            doc_record.status = "FAILED"
+            commit_stage(final=True)
+            verify_document_record(db, doc_record, actor=user)
+            raise HTTPException(422, "File changed or became unavailable before indexing")
         pages_data = DocumentProcessor.process_file(file_path, ext)
         doc_record.page_count = max(1, len(pages_data))
         doc_record.status = "chunking"
@@ -186,6 +210,7 @@ def index_document(db, doc_record, user, token):
             db.add(chunk_rec)
 
         doc_record.doc_metadata = {
+            **(doc_record.doc_metadata or {}),
             "uploader": user.full_name,
             "version": "1.0",
             "injection_patterns_neutralized": injection_hits,
@@ -211,6 +236,7 @@ def index_document(db, doc_record, user, token):
                 resource_id=doc_record.id,
                 details={
                     "title": doc_record.title,
+                    "sha256_hash": doc_record.sha256_hash,
                     "chunks": len(chunks),
                     "pages": doc_record.page_count,
                     "injection_patterns_neutralized": injection_hits,
@@ -261,6 +287,21 @@ def get_document_details(
     if not doc:
         raise HTTPException(status_code=404, detail="Document not found")
     return doc
+
+
+@router.post("/{doc_id}/verify", response_model=IntegrityResponse)
+def verify_document(
+    doc_id: str,
+    request: Request,
+    org=Depends(get_current_org),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    doc = get_document_details(doc_id, org, db)
+    if doc.status in {"queued", "extracting", "chunking", "embedding"}:
+        raise HTTPException(409, "Wait for indexing to complete before checking the stored file")
+    return verify_document_record(db, doc, actor=user,
+                                  ip_address=request.client.host if request.client else "unknown")
 
 
 @router.get("/{doc_id}/chunks", response_model=List[DocumentChunkResponse])

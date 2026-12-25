@@ -190,10 +190,76 @@ def test_evidence_and_mcp_resource_expose_sha256_integrity():
             ev
             for f in assessment["findings"]
             for ev in f.get("evidence_items", [])
-            if ev.get("document_id") == doc_id
+            if ev.get("document_id")
         ]
-        if evidence_items:
-            assert evidence_items[0]["document_sha256"] == expected_hash
-            assert evidence_items[0]["document_integrity_status"] == INTEGRITY_VERIFIED
+        assert evidence_items, "Expected the uploaded evidence to be cited"
+        for item in evidence_items:
+            assert item["document_id"] == doc_id
+            assert item["document_sha256"] == expected_hash
+            assert item["document_integrity_status"] == INTEGRITY_VERIFIED
 
         assert client.delete(f"/api/v1/documents/{doc_id}").status_code == 200
+
+
+def test_changed_queued_file_is_rejected(monkeypatch):
+    from app.core.config import settings
+    from app.index_worker import tick
+    from app.models.all_models import DocumentChunk
+
+    monkeypatch.setattr(settings, "EXTERNAL_INDEX_WORKER", True)
+    with TestClient(app) as client:
+        response = client.post("/api/v1/documents/upload", files={"file": ("queued.txt", b"First version")})
+        response.raise_for_status()
+        doc_id = response.json()["id"]
+        uri = "/api/v1/documents/" + doc_id
+        assert client.post(uri + "/verify").status_code == 409
+        with SessionLocal() as db:
+            Path(db.get(Document, doc_id).file_path).write_bytes(b"Changed before indexing")
+        assert tick()
+        with SessionLocal() as db:
+            doc = db.get(Document, doc_id)
+            assert doc.status == "FAILED"
+            assert doc.integrity_status == INTEGRITY_CHECK_FAILED
+            assert db.query(DocumentChunk).filter_by(document_id=doc_id).count() == 0
+        assert client.delete(uri).status_code == 200
+
+
+def test_legacy_document_cannot_gain_a_new_baseline():
+    with TestClient(app) as client:
+        response = client.post("/api/v1/documents/upload", files={"file": ("legacy.txt", b"Older record")})
+        response.raise_for_status()
+        doc_id = response.json()["id"]
+        with SessionLocal() as db:
+            doc = db.get(Document, doc_id)
+            doc.sha256_hash = doc.hash_algorithm = doc.last_verified_at = None
+            doc.doc_metadata = {}
+            doc.integrity_status = "NOT VERIFIED"
+            db.commit()
+        uri = "/api/v1/documents/" + doc_id
+        result = client.post(uri + "/verify").json()
+        assert result["verified"] is False
+        assert result["sha256_hash"] is None
+        assert client.get(uri).json()["sha256_hash"] is None
+        assert client.delete(uri).status_code == 200
+
+
+def test_existing_database_upgrade_is_repeatable(monkeypatch):
+    from sqlalchemy import create_engine, inspect
+    from app.core import database
+
+    engine = create_engine("sqlite://")
+    monkeypatch.setattr(database, "engine", engine)
+    with engine.begin() as conn:
+        conn.exec_driver_sql("CREATE TABLE documents (id TEXT PRIMARY KEY)")
+        conn.exec_driver_sql("CREATE TABLE evidence (id TEXT PRIMARY KEY)")
+        conn.exec_driver_sql("INSERT INTO documents VALUES ('legacy')")
+    database.ensure_schema_columns()
+    database.ensure_schema_columns()
+    with engine.connect() as conn:
+        assert conn.exec_driver_sql(
+            "SELECT id, sha256_hash, integrity_status FROM documents"
+        ).one() == ("legacy", None, "NOT VERIFIED")
+    assert {"document_sha256", "document_integrity_status"} <= {
+        col["name"] for col in inspect(engine).get_columns("evidence")
+    }
+    engine.dispose()

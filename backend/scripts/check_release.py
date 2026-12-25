@@ -54,6 +54,8 @@ def main():
                 else:
                     raise RuntimeError("Worker did not complete indexing")
                 assert client.get(path + "/chunks", headers=first).json()
+                assert client.post(path + "/verify", headers=second).status_code == 404
+                assert client.post(path + "/verify", headers=first).json()["verified"] is True
                 print("Production startup, registration, workspace isolation, readiness and worker passed")
             finally:
                 worker.terminate()

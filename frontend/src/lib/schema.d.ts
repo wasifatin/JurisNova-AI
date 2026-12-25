@@ -124,6 +124,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/documents/{doc_id}/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Verify Document */
+        post: operations["verify_document_api_v1_documents__doc_id__verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/documents/{doc_id}/chunks": {
         parameters: {
             query?: never;
@@ -1026,6 +1043,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness */
+        get: operations["readiness_api_v1_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/ready": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Readiness */
+        get: operations["readiness_ready_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -1348,6 +1399,14 @@ export interface components {
         };
         /** DocumentResponse */
         DocumentResponse: {
+            /** Sha256 Hash */
+            sha256_hash?: string | null;
+            /** Hash Algorithm */
+            hash_algorithm?: string | null;
+            /** Integrity Status */
+            integrity_status?: string | null;
+            /** Last Verified At */
+            last_verified_at?: string | null;
             /** Id */
             id: string;
             /** Organization Id */
@@ -1429,6 +1488,10 @@ export interface components {
         };
         /** EvidenceResponse */
         EvidenceResponse: {
+            /** Document Sha256 */
+            document_sha256?: string | null;
+            /** Document Integrity Status */
+            document_integrity_status?: string | null;
             /** Id */
             id: string;
             /** Document Id */
@@ -1513,6 +1576,32 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** IntegrityResponse */
+        IntegrityResponse: {
+            /** Document Id */
+            document_id: string;
+            /** File Name */
+            file_name: string;
+            /** Sha256 Hash */
+            sha256_hash: string | null;
+            /** Recalculated Hash */
+            recalculated_hash: string | null;
+            /** Algorithm */
+            algorithm: string;
+            /** Status */
+            status: string;
+            /** Verified */
+            verified: boolean;
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
+            /** Reason */
+            reason: string;
+            /** Scope Notice */
+            scope_notice: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -2130,6 +2219,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    verify_document_api_v1_documents__doc_id__verify_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "X-Organization-Id"?: string | null;
+            };
+            path: {
+                doc_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IntegrityResponse"];
                 };
             };
             /** @description Validation Error */
@@ -3875,6 +3997,46 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    readiness_api_v1_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+        };
+    };
+    readiness_ready_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
         };

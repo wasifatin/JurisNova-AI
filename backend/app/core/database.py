@@ -32,7 +32,15 @@ def ensure_schema_columns():
     so existing databases upgrade cleanly without losing data.
     """
     migrations = {
+        "evidence": [
+            ("document_sha256", "VARCHAR(64)"),
+            ("document_integrity_status", "VARCHAR(32)"),
+        ],
         "documents": [
+            ("sha256_hash", "VARCHAR(64)"),
+            ("hash_algorithm", "VARCHAR(16)"),
+            ("integrity_status", "VARCHAR(32) DEFAULT 'NOT VERIFIED'"),
+            ("last_verified_at", "TIMESTAMP"),
             ("source_authority_tier", "VARCHAR(64) DEFAULT 'internal_policy'"),
             ("jurisdiction", "VARCHAR(100) DEFAULT 'Bangladesh'"),
             ("language", "VARCHAR(20) DEFAULT 'en'"),
