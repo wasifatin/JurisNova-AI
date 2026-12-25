@@ -126,6 +126,15 @@ test("successful background indexing and detail", async ({ page }) => {
   const row = page.getByRole("heading", { name: "Harbor", exact: true });
   await page.getByPlaceholder(/Filter policies/).fill("harbor.txt");
   await expect(row).toBeVisible();
+  const card = page.getByRole("article").filter({ has: row });
+  const response = page.waitForResponse((r) => r.url().endsWith("/verify") && r.request().method() === "POST");
+  await card.getByRole("button", { name: "Verify Integrity" }).click();
+  const checked = await (await response).json();
+  expect(checked.verified).toBe(true);
+  await expect(card.getByText("Stored · " + checked.sha256_hash)).toBeVisible();
+  await expect(card.getByText("Recalculated · " + checked.sha256_hash)).toBeVisible();
+  await expect(card.getByText(/does not establish legal authenticity/)).toBeVisible();
+  if (process.env.VISUAL_CHECK) await card.screenshot({ path: "../.review-env/library-verify.png" });
   await page
     .getByRole("link", { name: /Inspect Chunks/ })
     .first()
@@ -280,4 +289,57 @@ test("section navigation preserves the sidebar and its scroll position", async (
     expect(await scroll.evaluate((el) => el.scrollTop)).toBe(top);
   }
   expect(checks).toBe(1);
+});
+
+test("library distinguishes missing fingerprints, mismatches and network errors", async ({ page }) => {
+  const hash = "a".repeat(64);
+  const record = {
+    title: "Case file",
+    file_type: "txt",
+    category: "Audit Evidence",
+    status: "indexed",
+    file_name: "case.txt",
+  };
+  await page.route("**/api/v1/documents", (route) =>
+    route.fulfill({
+      json: [
+        { ...record, id: "old", title: "Legacy copy" },
+        { ...record, id: "recent", sha256_hash: hash, integrity_status: "INTEGRITY VERIFIED" },
+      ],
+    }),
+  );
+  let count = 0;
+  await page.route("**/documents/*/verify", (route) =>
+    ++count === 1
+      ? route.fulfill({
+          json: {
+            document_id: "recent",
+            verified: false,
+            status: "INTEGRITY CHECK FAILED",
+            sha256_hash: hash,
+            recalculated_hash: "b".repeat(64),
+            verified_at: "2026-12-25T12:00:00Z",
+            reason: "Hashes differ",
+            scope_notice: "Test notice",
+          },
+        })
+      : route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
+  );
+  await page.goto("/documents");
+  const old = page.getByRole("article").filter({ hasText: "Legacy copy" });
+  await old.getByRole("button", { name: "Verify Integrity" }).click();
+  await expect(old).toContainText("no fingerprint");
+  expect(count).toBe(0);
+  const card = page.getByRole("article").filter({ hasText: "Case file" });
+  const button = card.getByRole("button", { name: "Verify Integrity" });
+  await button.click();
+  await expect(card).toContainText("Hashes differ");
+  await expect(card).not.toContainText("INTEGRITY VERIFIED");
+  await page.getByRole("button", { name: /EN.*বাংলা/ }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(card).toContainText("যাচাই ব্যর্থ");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy();
+  await card.getByRole("button", { name: "অখণ্ডতা যাচাই" }).click();
+  await expect(card).toContainText("যাচাই করা যায়নি");
+  await expect(card).not.toContainText("পুনর্গণিত");
 });
