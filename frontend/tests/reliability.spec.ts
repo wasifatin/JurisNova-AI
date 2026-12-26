@@ -370,3 +370,32 @@ test("guided review is read-only and distinguishes unrelated evidence", async ({
   await page.getByRole("button", { name: /EN.*বাংলা/ }).click();
   await expect(page.getByText("প্রমাণ অপর্যাপ্ত", { exact: true })).toBeVisible();
 });
+
+test("access history distinguishes the edited demo and retries failed requests", async ({ page }) => {
+  await page.goto("/documents");
+  const card = page.getByRole("article").filter({ hasText: "Demo - Access Log" });
+  await card.getByRole("button", { name: "Verify Integrity" }).click();
+  await expect(card).toContainText("Expected demo mismatch");
+  await expect(card).toContainText("INTEGRITY CHECK FAILED");
+  const login = await page.request.post("http://127.0.0.1:8000/api/v1/auth/login", {
+    data: { email: "fatinwasi321@jurisnova.ai", password: "123456789" },
+  });
+  expect(login.ok()).toBeTruthy();
+  await page.route(
+    "**/audits/logs?*",
+    (route) => route.fulfill({ status: 503, json: { detail: "Unavailable" } }),
+    { times: 1 },
+  );
+  await page.goto("/audits");
+  await expect(page.getByText(/Could not load activity/)).toBeVisible();
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
+  const rows = page.locator('[title="Inspect audit record"]');
+  await expect(rows.first()).toContainText("LOGIN_SUCCESS");
+  await page.getByRole("button", { name: "Integrity", exact: true }).click();
+  await page.getByPlaceholder("Search this page").fill("Access-Log.txt");
+  await expect(rows.first()).toContainText("EVIDENCE_INTEGRITY_FAILED");
+  await expect(rows.first()).toContainText("Expected demo mismatch");
+  await page.getByRole("button", { name: "Account access" }).click();
+  await expect(rows.first()).toContainText("LOGIN_SUCCESS");
+  await expect(rows.filter({ hasText: "EVIDENCE_INTEGRITY_FAILED" })).toHaveCount(0);
+});

@@ -333,7 +333,8 @@ function DocumentCard({
               <span className="text-brand-mint font-semibold">
                 <InterfaceLabel value={doc.category} />
               </span>{" "}
-              &bull; {doc.page_count} {ui("Pages •")} {doc.chunk_count} {ui("Semantic Chunks")}
+              &bull; {doc.page_count} {!bn && doc.page_count === 1 ? "Page •" : ui("Pages •")}{" "}
+              {doc.chunk_count} {!bn && doc.chunk_count === 1 ? "Semantic Chunk" : ui("Semantic Chunks")}
             </p>
             <p className="mt-1 flex items-center gap-1 text-xs font-mono text-[var(--text-secondary)]">
               {demoReference && (bn ? "ডেমো মূল কপি · " : "Demo original · ")}
@@ -399,13 +400,17 @@ function DocumentCard({
               </span>
             </div>
             <p>
-              {bn
-                ? verified
-                  ? "ফাইলের SHA-256 মূল ফিঙ্গারপ্রিন্টের সঙ্গে মিলেছে।"
-                  : result.recalculated_hash
-                    ? "ফাইলের SHA-256 মূল ফিঙ্গারপ্রিন্টের সঙ্গে মেলেনি।"
-                    : "সংরক্ষিত ফাইল পড়া যায়নি।"
-                : result.reason}
+              {!verified && result.expected_demo_edit
+                ? bn
+                  ? "ডেমোর জন্য সংরক্ষিত কপিতে একটি লাইন যোগ করা হয়েছে। সফল যাচাই দেখতে মূল Access-Log.txt আপলোড করুন।"
+                  : "Expected demo mismatch. A line was added to the stored copy. Upload the original Access-Log.txt to see a passing check."
+                : bn
+                  ? verified
+                    ? "ফাইলের SHA-256 মূল ফিঙ্গারপ্রিন্টের সঙ্গে মিলেছে।"
+                    : result.recalculated_hash
+                      ? "ফাইলের SHA-256 মূল ফিঙ্গারপ্রিন্টের সঙ্গে মেলেনি।"
+                      : "সংরক্ষিত ফাইল পড়া যায়নি।"
+                  : result.reason}
             </p>
             <div className="space-y-1 font-mono text-[var(--text-primary)] break-all">
               <p>

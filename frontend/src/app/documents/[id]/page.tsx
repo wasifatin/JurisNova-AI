@@ -35,6 +35,7 @@ export default function DocumentDetailsPage() {
               sha256_hash: result.sha256_hash,
               integrity_status: result.status,
               last_verified_at: result.verified_at,
+              doc_metadata: { ...current.doc_metadata, expected_demo_edit: result.expected_demo_edit },
             }
           : current,
       );
@@ -146,6 +147,13 @@ export default function DocumentDetailsPage() {
                 doc.last_verified_at &&
                 " · " + new Date(doc.last_verified_at).toLocaleString(bn ? "bn-BD" : "en-GB")}
             </p>
+            {!error && doc.doc_metadata?.expected_demo_edit === true && (
+              <p className="text-xs">
+                {bn
+                  ? "ডেমোর জন্য সংরক্ষিত কপিতে একটি লাইন যোগ করা হয়েছে।"
+                  : "Expected demo mismatch. A line was added to the stored copy."}
+              </p>
+            )}
             <p className="text-xs text-[var(--text-secondary)]">
               {bn
                 ? "এই পরীক্ষা শুধু ফাইলের পরিবর্তন শনাক্ত করে। এটি নথির আইনি সত্যতা প্রমাণ করে না।"

@@ -1,5 +1,5 @@
-from typing import List, Optional
-from fastapi import APIRouter, Depends, Response, HTTPException
+from typing import List, Optional, Literal, Annotated
+from fastapi import Query, APIRouter, Depends, Response, HTTPException
 from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.database import get_db
@@ -12,13 +12,20 @@ router = APIRouter(prefix="/audits", tags=["Audit Trails & Formal Reports"])
 
 @router.get("/logs", response_model=List[AuditLogResponse])
 def list_audit_logs(
-    limit: int = 50,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+    group: Optional[Literal["access", "integrity"]] = None,
     org = Depends(get_current_org),
     db: Session = Depends(get_db)
 ):
-    return db.query(AuditLog).filter(
-        AuditLog.organization_id == org.id
-    ).order_by(AuditLog.created_at.desc()).limit(limit).all()
+    query = db.query(AuditLog).filter(AuditLog.organization_id == org.id)
+    if group == "access":
+        query = query.filter(AuditLog.action.in_(("LOGIN_FAILED", "LOGIN_SUCCESS", "ACCOUNT_REGISTERED")))
+    elif group == "integrity":
+        query = query.filter(AuditLog.action.in_((
+            "EVIDENCE_INTEGRITY_VERIFIED", "EVIDENCE_INTEGRITY_FAILED", "VERIFY_EVIDENCE"
+        )))
+    return query.order_by(AuditLog.created_at.desc(), AuditLog.id.desc()).offset(offset).limit(limit).all()
 
 @router.get("/export/pdf")
 def export_compliance_report_pdf(

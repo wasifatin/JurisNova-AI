@@ -7,7 +7,7 @@ from app.api.documents import process_job, store_upload
 from app.core.config import settings
 from app.core.database import SessionLocal
 from app.models.all_models import Document, DocumentChunk, Evidence, Organization, User
-from app.services.evidence_integrity import HASH_ALGORITHM, compute_sha256_bytes, verify_document_record
+from app.services.evidence_integrity import DEMO_EDIT, HASH_ALGORITHM, compute_sha256_bytes, verify_document_record
 
 SAMPLES = Path(__file__).with_name("integrity_samples")
 POLICIES = {
@@ -96,5 +96,5 @@ def seed_integrity_samples():
             db.refresh(doc)
             if name == "Access-Log.txt" and doc.status == "indexed":
                 with Path(doc.file_path).open("ab") as stored:
-                    stored.write(b"\nDEMO ONLY - This stored copy was edited after upload.\n")
+                    stored.write(DEMO_EDIT)
             verify_document_record(db, doc, record_audit=False)

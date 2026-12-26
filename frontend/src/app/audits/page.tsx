@@ -10,7 +10,16 @@ import AuditReportPreviewModal from "@/components/AuditReportPreviewModal";
 import AuditLogDetailModal from "@/components/AuditLogDetailModal";
 import { executeAuditPdfExport, ReportTemplate } from "@/lib/exportAuditPdf";
 import { apiFetch } from "@/lib/api";
-import { ShieldCheck, Download, FileText, CheckCircle2, Sparkles, Eye, Search } from "lucide-react";
+import {
+  ShieldAlert,
+  ShieldCheck,
+  Download,
+  FileText,
+  CheckCircle2,
+  Sparkles,
+  Eye,
+  Search,
+} from "lucide-react";
 
 export default function AuditsPage() {
   const ui = useUiText();
@@ -29,21 +38,49 @@ export default function AuditsPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [actionFilter, setActionFilter] = useState("ALL");
 
+  const [group, setGroup] = useState("");
+  const [page, setPage] = useState(0);
+  const [refresh, setRefresh] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [hasNext, setHasNext] = useState(false);
+
   useEffect(() => {
-    const loadLogs = async () => {
-      try {
-        const items = await apiFetch<ReportTemplate[]>("/compliance/assessments");
-        setReports(items);
-        const data = await apiFetch<C.AuditLog[]>("/audits/logs");
-        if (Array.isArray(data)) {
-          setLogs(data);
-        }
-      } catch {
-        return;
-      }
-    };
-    loadLogs();
+    apiFetch<ReportTemplate[]>("/compliance/assessments")
+      .then(setReports)
+      .catch(() => setReports([]));
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setLoadError(false);
+    setLogs([]);
+    setHasNext(false);
+    const params = new URLSearchParams({ limit: "51", offset: String(page * 50) });
+    if (group) params.set("group", group);
+    apiFetch<C.AuditLog[]>("/audits/logs?" + params)
+      .then((data) => {
+        if (!active) return;
+        setLogs(data.slice(0, 50));
+        setHasNext(data.length > 50);
+      })
+      .catch(() => {
+        if (active) setLoadError(true);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [group, page, refresh]);
+
+  const changePage = (index: number) => {
+    setPage(index);
+    setActionFilter("ALL");
+    setSearchQuery("");
+  };
 
   const handleDownloadReport = async (report?: ReportTemplate) => {
     setIsScanningExport(true);
@@ -87,12 +124,13 @@ export default function AuditsPage() {
 
   const filteredLogs = logs.filter((log) => {
     const matchesAction = actionFilter === "ALL" || log.action === actionFilter;
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     const detailsStr = formatLogDetails(log.details).toLowerCase();
     const matchesSearch =
       (log.action || "").toLowerCase().includes(q) ||
       (log.user_email || "").toLowerCase().includes(q) ||
       (log.resource_type || "").toLowerCase().includes(q) ||
+      (log.resource_id || "").toLowerCase().includes(q) ||
       (log.ip_address || "").toLowerCase().includes(q) ||
       detailsStr.includes(q);
     return matchesAction && matchesSearch;
@@ -115,7 +153,11 @@ export default function AuditsPage() {
       />
 
       {/* Log Detail Modal */}
-      <AuditLogDetailModal log={selectedLog} isOpen={Boolean(selectedLog)} onClose={() => setSelectedLog(null)} />
+      <AuditLogDetailModal
+        log={selectedLog}
+        isOpen={Boolean(selectedLog)}
+        onClose={() => setSelectedLog(null)}
+      />
 
       <>
         <div className="space-y-8 max-w-6xl mx-auto">
@@ -251,25 +293,46 @@ export default function AuditsPage() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-3">
               <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto pb-1">
                 {[
-                  "ALL",
-                  "VERIFY_EVIDENCE",
-                  "GENERATE_REPORT",
-                  "INGEST_POLICY",
-                  "UPDATE_RISK_SCORE",
-                  "DISPATCH_REMEDIATION",
-                ].map((act) => (
+                  ["", bn ? "সব" : "All"],
+                  ["access", bn ? "অ্যাকাউন্ট অ্যাক্সেস" : "Account access"],
+                  ["integrity", bn ? "অখণ্ডতা" : "Integrity"],
+                ].map(([key, label]) => (
                   <button
-                    key={act}
-                    onClick={() => setActionFilter(act)}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-semibold whitespace-nowrap transition-all ${
-                      actionFilter === act
-                        ? "bg-brand-emerald text-dark-bg font-bold shadow-glow-sm"
-                        : "bg-[var(--bg-elevated)] text-[var(--text-secondary)] border border-[var(--border-color)] hover:text-[var(--text-primary)]"
-                    }`}
+                    key={key}
+                    aria-pressed={group === key}
+                    onClick={() => {
+                      setGroup(key);
+                      changePage(0);
+                    }}
+                    className="px-3 py-2 rounded-lg text-xs whitespace-nowrap border border-[var(--border-color)] aria-pressed:bg-brand-emerald aria-pressed:text-dark-bg"
                   >
-                    {act}
+                    {label}
                   </button>
                 ))}
+                <button
+                  className="text-xs px-2 underline"
+                  onClick={() => {
+                    changePage(0);
+                    setRefresh((n) => n + 1);
+                  }}
+                >
+                  {bn ? "আবার লোড করুন" : "Refresh"}
+                </button>
+              </div>
+              <div className="min-w-0 w-full sm:w-52">
+                <select
+                  className="w-full text-xs rounded-lg p-2 bg-[var(--bg-elevated)]"
+                  aria-label={bn ? "এই পাতার কার্যক্রম" : "Action on this page"}
+                  value={actionFilter}
+                  onChange={(e) => setActionFilter(e.target.value)}
+                >
+                  <option value="ALL">{bn ? "এই পাতার সব কার্যক্রম" : "All actions on this page"}</option>
+                  {Array.from(new Set(logs.map((log) => log.action)))
+                    .sort()
+                    .map((action) => (
+                      <option key={action}>{action}</option>
+                    ))}
+                </select>
               </div>
 
               <div className="relative w-full sm:w-64">
@@ -278,7 +341,7 @@ export default function AuditsPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={ui("Search audit trail by actor, action, details...")}
+                  placeholder={bn ? "এই পাতায় খুঁজুন" : "Search this page"}
                   className="w-full pl-8 pr-3 py-1.5 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] focus:outline-none focus:border-brand-mint/50"
                 />
               </div>
@@ -286,6 +349,21 @@ export default function AuditsPage() {
 
             {/* Audit Log Cards */}
             <div className="space-y-3">
+              <div role="status" className="text-sm">
+                {loading
+                  ? bn
+                    ? "লোড হচ্ছে…"
+                    : "Loading…"
+                  : loadError
+                    ? bn
+                      ? "লগ লোড হয়নি। আবার লোড করুন।"
+                      : "Could not load activity. Select Refresh to retry."
+                    : !filteredLogs.length
+                      ? bn
+                        ? "এই পাতায় কোনো রেকর্ড মেলেনি।"
+                        : "No matching records on this page."
+                      : null}
+              </div>
               {filteredLogs.map((log) => (
                 <div
                   key={log.id}
@@ -295,11 +373,17 @@ export default function AuditsPage() {
                 >
                   <div className="flex items-start sm:items-center gap-3 min-w-0 w-full sm:w-auto">
                     <div className="w-7 h-7 rounded-lg bg-brand-forest/20 text-brand-mint flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-4 h-4 text-brand-bright" />
+                      {log.action.endsWith("_FAILED") ? (
+                        <ShieldAlert className="w-4 h-4 text-red-500" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-brand-bright" />
+                      )}
                     </div>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono font-bold text-brand-bright text-[11px]">{log.action}</span>
+                        <span className="font-mono font-bold text-brand-bright text-[11px]">
+                          {log.action}
+                        </span>
                         <span className="text-[10px] text-[var(--text-secondary)]">
                           {ui("on")} {log.resource_type}
                         </span>
@@ -310,12 +394,17 @@ export default function AuditsPage() {
                       <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
                         {ui("Actor:")}{" "}
                         <span className="text-[var(--text-primary)] font-medium">
-                          {log.user_email || "System"}
+                          {log.user_email || (bn ? "পরিচয় অপ্রকাশিত" : "Undisclosed")}
                         </span>{" "}
                         {ui("• IP:")} {log.ip_address}
                       </p>
                       {log.details && (
                         <p className="text-[10px] text-[var(--text-secondary)]/80 italic mt-0.5 font-mono line-clamp-1">
+                          {log.details.expected_demo_edit === true
+                            ? bn
+                              ? "ডেমোর জন্য ইচ্ছাকৃত পরিবর্তন · "
+                              : "Expected demo mismatch · "
+                            : null}
                           {formatLogDetails(log.details)}
                         </p>
                       )}
@@ -333,6 +422,27 @@ export default function AuditsPage() {
                   </div>
                 </div>
               ))}
+              {(page > 0 || hasNext) && (
+                <div className="flex justify-between text-xs">
+                  <button
+                    disabled={loading || !page}
+                    className="disabled:opacity-40"
+                    onClick={() => changePage(page - 1)}
+                  >
+                    {bn ? "আগের পাতা" : "Previous"}
+                  </button>
+                  <span>
+                    {bn ? "পাতা" : "Page"} {page + 1}
+                  </span>
+                  <button
+                    disabled={loading || !hasNext}
+                    className="disabled:opacity-40"
+                    onClick={() => changePage(page + 1)}
+                  >
+                    {bn ? "পরের পাতা" : "Next"}
+                  </button>
+                </div>
+              )}
             </div>
           </div>
         </div>

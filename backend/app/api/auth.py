@@ -1,29 +1,56 @@
 from datetime import timedelta
 import uuid
 from app.core.config import settings
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import Request, APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.core.security import verify_password, get_password_hash, create_access_token
-from app.models.all_models import User, Organization, OrganizationMember
+from app.models.all_models import AuditLog, User, Organization, OrganizationMember
 from app.schemas.schemas import Token, LoginRequest, RegisterRequest, UserResponse
 from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/auth", tags=["Authentication & RBAC"])
 
+def record_access(db, user, org_id, http_request, action):
+    # Shared demos must not publish a visitor's email or network address.
+    if not org_id:
+        return
+    failed = action == "LOGIN_FAILED"
+    db.add(AuditLog(
+        organization_id=org_id,
+        user_id=None if failed else user.id,
+        user_email=None if settings.DEMO_MODE or failed else user.email,
+        action=action,
+        resource_type="Account",
+        resource_id=user.id,
+        ip_address="Hidden" if settings.DEMO_MODE else (
+            http_request.client.host if http_request.client else "Unknown"
+        ),
+        details={"method": "password", "outcome": "denied" if failed else "success"},
+    ))
+
+
 @router.post("/login", response_model=Token)
-def login(request: LoginRequest, db: Session = Depends(get_db)):
+def login(request: LoginRequest, http_request: Request, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == request.email).first()
     if not user or not verify_password(request.password, user.hashed_password):
+        if user and user.memberships:
+            record_access(db, user, user.memberships[0].organization_id, http_request, "LOGIN_FAILED")
+            db.commit()
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Incorrect email or password"
         )
     if not user.is_active:
+        if user.memberships:
+            record_access(db, user, user.memberships[0].organization_id, http_request, "LOGIN_FAILED")
+            db.commit()
         raise HTTPException(status_code=400, detail="Inactive user account")
 
     org_id = user.memberships[0].organization_id if user.memberships else None
     org_name = user.memberships[0].organization.name if user.memberships else "Default Org"
+    record_access(db, user, org_id, http_request, "LOGIN_SUCCESS")
+    db.commit()
     access_token = create_access_token(subject=user.id, extra_claims={"org_id": org_id} if org_id else None)
 
     return {
@@ -40,7 +67,7 @@ def login(request: LoginRequest, db: Session = Depends(get_db)):
     }
 
 @router.post("/register", response_model=Token)
-def register(request: RegisterRequest, db: Session = Depends(get_db)):
+def register(request: RegisterRequest, http_request: Request, db: Session = Depends(get_db)):
     if len(request.password) < 8 or len(request.password.encode("utf-8")) > 72:
         raise HTTPException(status_code=422, detail="Use at least 8 characters and at most 72 UTF-8 bytes")
     existing = db.query(User).filter(User.email == request.email).first()
@@ -76,6 +103,7 @@ def register(request: RegisterRequest, db: Session = Depends(get_db)):
         role=new_user.system_role
     )
     db.add(membership)
+    record_access(db, new_user, org.id, http_request, "ACCOUNT_REGISTERED")
     db.commit()
 
     access_token = create_access_token(subject=new_user.id, extra_claims={"org_id": org.id})

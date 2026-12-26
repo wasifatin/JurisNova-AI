@@ -381,7 +381,7 @@ export type Members = Array<{
   role: string;
   created_at: string;
 }>;
-export type Integrity = components["schemas"]["IntegrityResponse"];
+export type Integrity = components["schemas"]["IntegrityResponse"] & { expected_demo_edit?: boolean };
 export type Document = components["schemas"]["DocumentResponse"];
 export type DocumentChunk = components["schemas"]["DocumentChunkResponse"];
 export type RegulatorySource =

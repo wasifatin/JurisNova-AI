@@ -6,8 +6,10 @@ from typing import Any, Dict, Optional, Union
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.all_models import AuditLog, Document, User
 
+DEMO_EDIT = b"\nDEMO ONLY - This stored copy was edited after upload.\n"
 HASH_ALGORITHM = "SHA-256"
 INTEGRITY_VERIFIED = "INTEGRITY VERIFIED"
 INTEGRITY_CHECK_FAILED = "INTEGRITY CHECK FAILED"
@@ -123,6 +125,18 @@ def verify_document_record(
         if result["verified"]:
             result["reason"] = "The file matches the bundled demo original."
 
+    expected_demo_edit = False
+    if (settings.DEMO_MODE and not settings.production and doc.organization_id == "org-acme-fintech-01"
+            and doc.title == "Demo - Access Log (edited copy)"
+            and doc.file_name == "Access-Log.txt" and not result["verified"] and result["recalculated_hash"]):
+        original = (Path(__file__).resolve().parents[1] / "db/integrity_samples/Access-Log.txt").read_bytes()
+        expected_demo_edit = (
+            result["expected_hash"] == compute_sha256_bytes(original)
+            and result["recalculated_hash"] == compute_sha256_bytes(original + DEMO_EDIT)
+        )
+        if expected_demo_edit:
+            result["reason"] = "Expected demo mismatch. A line was added to the stored copy after indexing."
+
     doc.integrity_status = result["status"]
     doc.last_verified_at = verified_at
 
@@ -131,6 +145,7 @@ def verify_document_record(
         meta["sha256_hash"] = doc.sha256_hash
     meta["hash_algorithm"] = doc.hash_algorithm or HASH_ALGORITHM
     meta["integrity_status"] = result["status"]
+    meta["expected_demo_edit"] = expected_demo_edit
     meta["last_verified_at"] = verified_at.isoformat()
     doc.doc_metadata = meta
 
@@ -150,6 +165,7 @@ def verify_document_record(
                     "file_size": doc.file_size,
                     "upload_timestamp": doc.created_at.isoformat() if doc.created_at else None,
                     "algorithm": result["algorithm"],
+                    "expected_demo_edit": expected_demo_edit,
                     "stored_hash": result["expected_hash"],
                     "recalculated_hash": result["recalculated_hash"],
                     "status": result["status"],
@@ -173,6 +189,7 @@ def verify_document_record(
         "recalculated_hash": result["recalculated_hash"],
         "status": result["status"],
         "verified": result["verified"],
+        "expected_demo_edit": expected_demo_edit,
         "verified_at": verified_at,
         "reason": result["reason"],
         "scope_notice": result["scope_notice"],

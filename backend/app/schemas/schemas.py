@@ -53,6 +53,7 @@ class DocumentChunkResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class IntegrityResponse(BaseModel):
+    expected_demo_edit: bool = False
     document_id: str
     file_name: str
     sha256_hash: Optional[str]

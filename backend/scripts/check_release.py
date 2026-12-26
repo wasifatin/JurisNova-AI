@@ -37,6 +37,12 @@ def main():
 
             first = register("first")
             second = register("second")
+            logs = "/api/v1/audits/logs"
+            for headers, name in ((first, "first"), (second, "second")):
+                events = client.get(logs + "?group=access", headers=headers).json()
+                assert [(e["action"], e["user_email"]) for e in events] == [
+                    ("ACCOUNT_REGISTERED", name + "@example.com")
+                ]
             response = client.post(docs+"/upload", headers=first,
                                    files={"file": ("test.txt", b"Annual audit evidence")})
             response.raise_for_status()
@@ -56,6 +62,10 @@ def main():
                 assert client.get(path + "/chunks", headers=first).json()
                 assert client.post(path + "/verify", headers=second).status_code == 404
                 assert client.post(path + "/verify", headers=first).json()["verified"] is True
+                assert client.get(logs + "?group=integrity", headers=second).json() == []
+                event = client.get(logs + "?group=integrity", headers=first).json()[0]
+                assert event["action"] == "EVIDENCE_INTEGRITY_VERIFIED"
+                assert event["resource_id"] == response.json()["id"]
                 print("Production startup, registration, workspace isolation, readiness and worker passed")
             finally:
                 worker.terminate()
