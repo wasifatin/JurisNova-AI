@@ -73,7 +73,7 @@ Organizations face critical operational challenges:
 ### Module E: Compliance Investigation Lab (Signature Feature)
 * **Requirements:**
   * End-to-end investigation workspace comparing internal policies against selected regulatory scopes.
-  * Step-by-step progress visualization across 6 specialized LangGraph agents.
+  * Step-by-step progress visualization across eight LangGraph workflow stages.
   * Results presentation:
     * Compliance score & status badge.
     * Requirement vs. internal control mapping.

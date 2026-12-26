@@ -173,7 +173,8 @@ const bengali = {
   Procedure: "কার্যপদ্ধতি",
   "Audit Evidence": "নিরীক্ষার প্রমাণ",
   "Security Architecture": "নিরাপত্তা কাঠামো",
-  "Filter policies and standards by title, file name, or category...": "শিরোনাম, ফাইলের নাম বা বিভাগ দিয়ে খুঁজুন...",
+  "Filter policies and standards by title, file name, or category...":
+    "শিরোনাম, ফাইলের নাম বা বিভাগ দিয়ে খুঁজুন...",
   "Category:": "বিভাগ:",
   "Pages •": "পৃষ্ঠা •",
   "Semantic Chunks": "অর্থভিত্তিক অংশ",
@@ -199,7 +200,8 @@ const bengali = {
   "Connected Edges (": "সংযুক্ত সম্পর্ক (",
   "Select a node to inspect its provenance and relationships.": "উৎস ও সম্পর্ক দেখতে একটি নোড বাছুন।",
   "Welcome back": "আবার স্বাগতম",
-  "Sign in to review evidence, findings and audit reports.": "প্রমাণ, ফলাফল ও নিরীক্ষা প্রতিবেদন দেখতে প্রবেশ করুন।",
+  "Sign in to review evidence, findings and audit reports.":
+    "প্রমাণ, ফলাফল ও নিরীক্ষা প্রতিবেদন দেখতে প্রবেশ করুন।",
   "Email Address": "ইমেইল ঠিকানা",
   Password: "পাসওয়ার্ড",
   "Demo sign-in · Synthetic data": "ডেমো প্রবেশ · কাল্পনিক তথ্য",
@@ -285,7 +287,8 @@ const bengali = {
   "Project Execution Milestones": "প্রকল্প বাস্তবায়নের ধাপ",
   "Target:": "লক্ষ্য:",
   "Linked Procurement Contracts": "সংশ্লিষ্ট ক্রয় চুক্তি",
-  "Create an isolated governance environment for your enterprise.": "আপনার প্রতিষ্ঠানের জন্য পৃথক কর্মক্ষেত্র তৈরি করুন।",
+  "Create an isolated governance environment for your enterprise.":
+    "আপনার প্রতিষ্ঠানের জন্য পৃথক কর্মক্ষেত্র তৈরি করুন।",
   "Full Legal Name": "পূর্ণ নাম",
   "Dr. Tariq Rahman": "ড. তারিক রহমান",
   "Corporate Email": "প্রাতিষ্ঠানিক ইমেইল",
@@ -318,7 +321,8 @@ const bengali = {
   "Human Approval:": "কর্মকর্তার অনুমোদন:",
   "Log completion evidence hash or PR...": "কাজ শেষের প্রমাণের হ্যাশ বা PR লিখুন...",
   "e.g. Enforce Hardware MFA on Core Switches": "যেমন মূল সুইচে হার্ডওয়্যার MFA চালু করুন",
-  "Specific technical steps required to close the compliance gap...": "ঘাটতি দূর করার জন্য প্রয়োজনীয় কারিগরি ধাপ...",
+  "Specific technical steps required to close the compliance gap...":
+    "ঘাটতি দূর করার জন্য প্রয়োজনীয় কারিগরি ধাপ...",
   Critical: "অতি গুরুতর",
   High: "উচ্চ",
   Moderate: "মাঝারি",
@@ -530,6 +534,17 @@ export function useUiText() {
 // Translate interface values only. Keep source text, identifiers and API values unchanged.
 const labels = new Map(
   Object.entries({
+    "compliance officer": "পরিপালন কর্মকর্তা",
+    "super administrator": "প্রধান প্রশাসক",
+    "organization administrator": "প্রতিষ্ঠানের প্রশাসক",
+    "lead auditor": "প্রধান নিরীক্ষক",
+    "risk analyst": "ঝুঁকি বিশ্লেষক",
+    "not verifiable": "যাচাই করা যায়নি",
+    "needs clarification": "ব্যাখ্যা প্রয়োজন",
+    "ai inferred": "এআই অনুমিত",
+    verified: "যাচাইকৃত",
+    unverified: "যাচাই হয়নি",
+    overridden: "সংশোধিত",
     ...bengali,
     Unknown: "অজানা",
     Pending: "অপেক্ষমাণ",

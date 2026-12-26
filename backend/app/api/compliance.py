@@ -1,4 +1,5 @@
 import time
+from app.services.legal_reasoning import LegalReasoningEngine
 import json
 from fastapi.responses import StreamingResponse
 from datetime import datetime, timezone
@@ -334,7 +335,16 @@ def list_findings(
         query = query.filter(ComplianceFinding.status == status_filter)
     if review_status:
         query = query.filter(ComplianceFinding.human_review_status == review_status)
-    return query.order_by(ComplianceFinding.created_at.desc()).all()
+    # Annotate stored assessments without rewriting historical decisions.
+    results = []
+    for row in query.order_by(ComplianceFinding.created_at.desc()).all():
+        item = ComplianceFindingResponse.model_validate(row)
+        if item.requirement and item.evidence_items:
+            item.evidence_warning = LegalReasoningEngine.relevance_issue(
+                item.requirement.model_dump(), item.evidence_items[0].excerpt or ""
+            )
+        results.append(item)
+    return results
 
 
 @router.patch("/findings/{finding_id}/review", response_model=ComplianceFindingResponse)
@@ -356,6 +366,14 @@ def review_finding(
     if not finding:
         raise HTTPException(status_code=404, detail="Finding not found")
 
+    if (finding.requirement and finding.evidence_items
+            and (payload.human_review_status == "Approved" or payload.override_status == "Implemented")):
+        issue = LegalReasoningEngine.relevance_issue(
+            {"title": finding.requirement.title, "req_code": finding.requirement.req_code},
+            finding.evidence_items[0].excerpt or "",
+        )
+        if issue:
+            raise HTTPException(422, "Unsupported citation. Re-run the investigation with relevant evidence.")
     if not (payload.human_review_notes or "").strip():
         raise HTTPException(status_code=422, detail="Review notes are required")
     if (payload.human_review_status == "Overridden") != bool(payload.override_status):

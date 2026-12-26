@@ -24,7 +24,7 @@ The Next.js interface and external MCP clients use a FastAPI backend. The invest
 ┌──────────────────────────────────────┐  ┌───────────────────────────────┐
 │      EVIDENCE-FIRST RAG ENGINE       │  │  LANGGRAPH MULTI-AGENT ENGINE │
 │  • DocumentProcessor (PyMuPDF, docx) │  │  • StateGraph(Investigation)  │
-│  • Text Normalization & Chunking     │  │  • 6 Specialized Agent Nodes  │
+│  • Text Normalization & Chunking     │  │  • 8 Workflow Stages         │
 │  • 384-dim Dense Embeddings          │  │  • Conditional Verification   │
 │  • Hybrid Vector + Keyword Search    │  │  • Human Review Gate          │
 │  • Prompt Injection Sanitization     │  │  • Shared Typed State         │
@@ -86,42 +86,9 @@ class InvestigationState(TypedDict):
     error: Optional[str]
 ```
 
-### StateGraph Flowchart:
-```
-       START
-         │
-         ▼
-[ Document Intelligence Agent ]
-         │
-         ▼
-[ Regulatory Research Agent ]
-         │
-         ▼
-  [ Control Mapping Agent ]
-         │
-         ▼
-  [ Risk Assessment Agent ]
-         │
-         ▼
- [ Remediation Planning Agent ]
-         │
-         ▼
-[ Independent Verification Agent ]
-         │
-         ├─────────────────────────────────────────┐
-         │ (Verification Score < 0.50)             │ (Verification Score >= 0.50)
-         ▼                                         ▼
-[ Flagged Verification Notice ]           [ Verified Assessment Package ]
-         │                                         │
-         └───────────────────┬─────────────────────┘
-                             ▼
-                    [ Human Review Gate ]
-                             │
-                             ▼
-                            END
-```
+### Investigation flow
 
----
+See the [eight-stage workflow](docs/technical/AI_AGENTS.md) for the analysis, independent verification and human review stages.
 
 ## 4. Evidence-First RAG Pipeline
 

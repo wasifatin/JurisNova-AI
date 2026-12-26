@@ -8,6 +8,9 @@ export type Dashboard = {
   total_controls: number;
   controls_summary: { compliant: number; partial: number; missing: number };
   open_compliance_findings: number;
+  demo_mode?: boolean;
+  review_counts?: Record<string, number>;
+  analysis_runtime?: { model: string; inference_mode: string };
   risks_summary: {
     critical: number;
     high: number;
@@ -387,7 +390,7 @@ export type Requirement = components["schemas"]["RequirementResponse"];
 export type ComplianceAssessment =
   components["schemas"]["ComplianceAssessmentResponse"];
 export type ComplianceFinding =
-  components["schemas"]["ComplianceFindingResponse"];
+  components["schemas"]["ComplianceFindingResponse"] & { evidence_warning?: string | null };
 export type RemediationTask = components["schemas"]["RemediationTaskResponse"];
 export type AgentMessage = components["schemas"]["AgentMessageResponse"];
 export type AgentRun = components["schemas"]["AgentRunResponse"];

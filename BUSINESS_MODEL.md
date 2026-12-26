@@ -31,3 +31,4 @@ JurisNova AI provides **evidence-first, interoperable, multilingual Justice & Re
 - **Phase A — Bangladesh Anchor & Academic Pilots:** Partner with university legal clinics, fintech compliance teams, and GovTech innovation labs (e.g., Dhaka municipal & financial compliance sandboxes) to validate real document corpora and বাংলা legal terminology.
 - **Phase B — NRB & Diaspora Engineering Network:** Engage Non-Resident Bangladeshi (NRB) legal-tech researchers, fintech architects, and compliance leaders in the UK, EU, and North America to co-curate verified UK/EU/US regulatory modules and cross-border remittance/AML rules.
 - **Phase C — MCP Ecosystem Distribution:** Publish JurisNova as an installable MCP server so global enterprise AI assistants can connect directly to verified regional & international justice knowledge.
+See the [fintech pilot protocol](docs/product/PILOT.md) for the first buyer, manual comparison, pricing interview and proposed NRB review process.

@@ -22,9 +22,23 @@ Each of ten queries has one labeled relevant document. Precision@3 counts releva
 | Hit rate@3 | 1.000 |
 | Recall@3 | 1.000 |
 | Citation classification accuracy | 1.000 |
-| Literal support for excerpts and matched indicators | 28/28 |
-| Gap detection F1 | 0.923 |
-| Total passed | 46/50 |
+| Literal support for excerpts and matched indicators | 16/16 |
+| Written policy gap F1 | 0.923 |
+| Written policy benchmark | 46/50 |
+| Strict decision gap F1 against original labels | 0.750 |
+| Strict decision benchmark against original labels | 43/50 |
+
+### What changed in metric version 3
+
+The original scenarios use “Implemented” for detailed policy descriptions. A written mandate cannot confirm actual enforcement. Version 3 retains the original labels, compares document coverage with them, and reports direct status comparisons separately in `legacy_status_gap_f1` and `legacy_status_passed`. The 0.80 regression threshold applies to policy gap F1. The stricter decision metric falls below that threshold. This change is a measurement distinction, not an improvement in accuracy.
+
+| Cases | Observed limitation |
+| --- | --- |
+| SC-24, SC-25, SC-26 | Generic access, privacy and incident policies did not establish the specific MFA, erasure or reporting clauses. Original labels gave partial credit. |
+| SC-29 | The deletion passage did not reach the full written coverage threshold. Review its wording manually. |
+| SC-21, SC-22, SC-23 | Archive, authentication and encryption clauses describe the expected control. Only the written coverage comparison awards full credit. The workflow requests independent evidence. |
+
+The ten gap cases are too few to estimate performance in a new jurisdiction. A future evaluation should include independently reviewed operational records and balanced examples in both languages.
 
 The legacy field faithfulness_score measures literal support in the supplied evidence. It does not assess every sentence of an answer. English and Bengali held-out similarity checks run separately in tests/test_reliability.py. Neither the synthetic benchmark nor those two checks establishes real-world performance.
 
@@ -33,7 +47,7 @@ The legacy field faithfulness_score measures literal support in the supplied evi
 Users can execute the benchmark directly from the platform:
 1. Via REST API: `POST /api/v1/evaluations/run-benchmark`
 2. Via Python CLI:
-```bash
+```powershell
 cd backend
 $env:PYTHONPATH="."
 python -c "from app.evaluation.benchmark import EvaluationBenchmark; import json; print(json.dumps(EvaluationBenchmark.run_benchmark(), indent=2))"

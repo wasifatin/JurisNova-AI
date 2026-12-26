@@ -28,6 +28,7 @@ export default function DashboardPage() {
   const ui = useUiText();
 
   const { language } = useLanguage();
+  const bn = language === "bn";
   const [data, setData] = useState<C.Dashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [showIntro, setShowIntro] = useState(false);
@@ -146,12 +147,32 @@ export default function DashboardPage() {
             </div>
 
             {/* 1. Core Metric KPI Cards */}
+            <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
+              {data.analysis_runtime && (
+                <span className="text-[var(--text-secondary)]">
+                  {data.analysis_runtime.inference_mode === "live_llm"
+                    ? bn
+                      ? "মডেল সংযুক্ত"
+                      : "Configured model"
+                    : bn
+                      ? "স্থানীয় নিয়মভিত্তিক বিশ্লেষণ · লাইভ এলএলএম নেই"
+                      : "Local rules and retrieval · No live LLM"}
+                  {" · "}
+                  {data.analysis_runtime.model}
+                </span>
+              )}
+              {data.demo_mode && (
+                <Link className="font-semibold underline underline-offset-4" href="/walkthrough">
+                  {bn ? "নমুনা পর্যালোচনা দেখুন" : "Guided sample review"} →
+                </Link>
+              )}
+            </div>
             <div className="metrics grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
               {/* Card 1: Overall Score */}
               <div className="p-5 rounded-xl bg-[var(--bg-card)] border border-[var(--border-color)] relative overflow-hidden hemla-card">
                 <div className="flex items-center justify-between mb-3">
                   <span className="text-xs font-medium text-[var(--text-secondary)]">
-                    {language === "bn" ? "পরিপালন স্কোর" : "Compliance score"}
+                    {language === "bn" ? "সর্বশেষ মূল্যায়ন" : "Latest assessment"}
                   </span>
                   <div className="w-8 h-8 rounded-lg bg-brand-forest/20 text-brand-mint flex items-center justify-center">
                     <ShieldCheck className="w-4 h-4 text-brand-bright" />
@@ -159,15 +180,18 @@ export default function DashboardPage() {
                 </div>
                 <div className="flex items-baseline gap-2">
                   <span className="text-3xl font-extrabold text-[var(--text-primary)]">
-                    {data.overall_compliance_score == null ? "—" : String(data.overall_compliance_score) + "%"}
+                    {data.overall_compliance_score == null
+                      ? "—"
+                      : String(data.overall_compliance_score) + "%"}
                   </span>
                   <span className="text-xs font-semibold text-brand-mint flex items-center">
                     {data.jurisdiction}
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)] mt-2">
-                  {data?.controls_summary?.compliant ?? 0} {language === "bn" ? "টি যাচাইকৃত (মোট " : "of "}{" "}
-                  {data?.total_controls ?? 0} {language === "bn" ? "টির মধ্যে)" : "controls implemented"}
+                  {data?.controls_summary?.compliant ?? 0} {language === "bn" ? "টি বাস্তবায়িত (মোট " : "of "}{" "}
+                  {data?.total_controls ?? 0}{" "}
+                  {language === "bn" ? "টির মধ্যে)" : "workspace controls implemented"}
                 </p>
               </div>
 
@@ -190,8 +214,14 @@ export default function DashboardPage() {
                   </span>
                 </div>
                 <p className="text-[11px] text-[var(--text-secondary)] mt-2">
-                  {data?.controls_summary?.missing ?? 0} {language === "bn" ? "অনুপস্থিত" : "missing"} &bull;{" "}
-                  {data?.controls_summary?.partial ?? 0} {language === "bn" ? "আংশিক" : "partial"}
+                  {data.review_counts && (
+                    <Link href="/compliance/findings" className="hover:underline">
+                      {data.review_counts.total} {bn ? "মোট" : "total"} · {data.review_counts.Approved ?? 0}{" "}
+                      {bn ? "অনুমোদিত" : "approved"} · {data.review_counts.Rejected ?? 0}{" "}
+                      {bn ? "প্রত্যাখ্যাত" : "rejected"} · {data.review_counts.Overridden ?? 0}{" "}
+                      {bn ? "সংশোধিত" : "overridden"}
+                    </Link>
+                  )}
                 </p>
               </div>
 
@@ -276,7 +306,12 @@ export default function DashboardPage() {
                         </linearGradient>
                       </defs>
                       <XAxis dataKey="month" stroke="var(--text-secondary)" fontSize={11} tickLine={false} />
-                      <YAxis stroke="var(--text-secondary)" fontSize={11} domain={[0, 100]} tickLine={false} />
+                      <YAxis
+                        stroke="var(--text-secondary)"
+                        fontSize={11}
+                        domain={[0, 100]}
+                        tickLine={false}
+                      />
                       <Tooltip
                         contentStyle={{
                           backgroundColor: "var(--bg-elevated)",
@@ -367,7 +402,10 @@ export default function DashboardPage() {
                       {language === "bn" ? "এজেন্টের সাম্প্রতিক কাজ" : "Recent agent activity"}
                     </h3>
                   </div>
-                  <Link href="/agents" className="text-xs text-brand-mint hover:underline flex items-center gap-1">
+                  <Link
+                    href="/agents"
+                    className="text-xs text-brand-mint hover:underline flex items-center gap-1"
+                  >
                     <span>{language === "bn" ? "সব দেখুন" : "View all"}</span>
                     <ArrowUpRight className="w-3 h-3" />
                   </Link>
@@ -380,7 +418,9 @@ export default function DashboardPage() {
                       className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] flex items-center justify-between"
                     >
                       <div>
-                        <p className="text-xs font-semibold text-[var(--text-primary)]">{run.workflow_name}</p>
+                        <p className="text-xs font-semibold text-[var(--text-primary)]">
+                          {run.workflow_name}
+                        </p>
                         <div className="flex items-center gap-2 mt-1 text-[10px] text-[var(--text-secondary)]">
                           <span>
                             {language === "bn" ? "যাচাইকরণ:" : "Verification:"}{" "}
@@ -394,7 +434,15 @@ export default function DashboardPage() {
                         </div>
                       </div>
                       <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-brand-forest/20 text-brand-mint border border-brand-mint/20">
-                        <InterfaceLabel value={run.status} />
+                        {run.status === "FLAGGED_VERIFICATION" ? (
+                          bn ? (
+                            "পর্যালোচনা প্রয়োজন"
+                          ) : (
+                            "Review required"
+                          )
+                        ) : (
+                          <InterfaceLabel value={run.status} />
+                        )}
                       </span>
                     </div>
                   ))}
@@ -426,7 +474,9 @@ export default function DashboardPage() {
                       className="p-3 rounded-lg bg-[var(--bg-elevated)] border border-[var(--border-color)] flex items-center justify-between"
                     >
                       <div className="max-w-[70%]">
-                        <p className="text-xs font-semibold text-[var(--text-primary)] truncate">{task.title}</p>
+                        <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
+                          {task.title}
+                        </p>
                         <p className="text-[10px] text-[var(--text-secondary)] mt-0.5">
                           {language === "bn" ? "বরাদ্দকৃত:" : "Assigned:"} {task.assigned_to}
                         </p>
@@ -436,7 +486,8 @@ export default function DashboardPage() {
                           {language === "bn" ? "মেয়াদ:" : "Due:"} {task.due_date}
                         </span>
                         <p className="text-[9px] text-[var(--text-secondary)] mt-1">
-                          <InterfaceLabel value={task.priority} /> {language === "bn" ? "অগ্রাধিকার" : "Priority"}
+                          <InterfaceLabel value={task.priority} />{" "}
+                          {language === "bn" ? "অগ্রাধিকার" : "Priority"}
                         </p>
                       </div>
                     </div>

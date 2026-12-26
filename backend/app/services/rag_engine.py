@@ -3,6 +3,7 @@ import re
 from typing import List, Dict, Any, Optional, Tuple
 from sqlalchemy.orm import Session
 from app.models.all_models import DocumentChunk, Document, RegulatorySource, Requirement
+from app.services.evidence_integrity import INTEGRITY_CHECK_FAILED
 from app.services.embedding_service import EmbeddingService
 
 
@@ -202,7 +203,7 @@ class RAGEngine:
             db_query = (
                 db.query(DocumentChunk)
                 .join(Document, DocumentChunk.document_id == Document.id)
-                .filter(Document.organization_id == org_id)
+                .filter(Document.organization_id == org_id, Document.integrity_status.is_distinct_from(INTEGRITY_CHECK_FAILED))
             )
             if doc_ids:
                 db_query = db_query.filter(DocumentChunk.document_id.in_(doc_ids))
@@ -419,7 +420,8 @@ class RAGEngine:
 
         # Check organization-scoped document chunks
         chunk_query = db.query(DocumentChunk).join(Document, DocumentChunk.document_id == Document.id).filter(
-            Document.organization_id == org_id
+            Document.organization_id == org_id,
+            Document.integrity_status.is_distinct_from(INTEGRITY_CHECK_FAILED),
         )
         if document_id:
             chunk_query = chunk_query.filter(DocumentChunk.document_id == document_id)

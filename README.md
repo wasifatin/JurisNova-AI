@@ -8,7 +8,7 @@
 
 GovernanceIQ · AI Builders World Congress 2026 · English and বাংলা
 
-[Open the live demo](https://jurisnovaai.vercel.app/dashboard) · [Verify a document](https://jurisnovaai.vercel.app/documents) · [Explore the architecture](ARCHITECTURE.md)
+[Try the guided review](https://jurisnovaai.vercel.app/walkthrough) · [Open the dashboard](https://jurisnovaai.vercel.app/dashboard) · [Verify a document](https://jurisnovaai.vercel.app/documents) · [Explore the architecture](ARCHITECTURE.md)
 
 [![Regression checks](https://github.com/wasifatin/JurisNova-AI/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/wasifatin/JurisNova-AI/actions/workflows/test.yml)
 
@@ -19,6 +19,10 @@ A compliance officer needs to know which policy supports a finding, whether the 
 ![Executive dashboard showing the fictional demo workspace](docs/images/dashboard.png)
 
 ## Try the demo in three minutes
+
+[Download the silent walkthrough](docs/images/review-demo.webm) · Recorded with fictional documents in an isolated demo.
+
+Start in the [read-only exercise](https://jurisnovaai.vercel.app/walkthrough). The demo uses local retrieval and rules. No live generative model is active. Inspect the storage clause, then ask the breach notification question. The second question has no supporting passage. Practice decisions disappear when you leave.
 
 Use the **Compliance Officer** demo profile if prompted. The shared workspace contains fictional data. Please use the bundled examples and keep confidential files out of the public demo.
 
@@ -47,6 +51,21 @@ The [downloadable samples](Integrity-Samples/) are clean originals. The demo edi
 </details>
 
 ## How an investigation works
+
+```mermaid
+flowchart LR
+  A[Reviewer] --> B[Next.js]
+  B --> C[FastAPI]
+  X[External client] --> M[MCP tools]
+  M --> C
+  C --> D[LangGraph investigation]
+  D --> E[Passages and requirements]
+  E --> F[Risk and remediation]
+  F --> G[Citation checks]
+  G --> H[Human review]
+  H --> I[Audit trail]
+```
+
 
 1. **Collect evidence.** FastAPI accepts PDF, DOCX, TXT and Markdown files. The indexer extracts passages and keeps their document references. Local OCR supports English and Bengali scans.
 2. **Compare requirements.** A LangGraph workflow combines keyword and vector retrieval to find relevant policy language and compare it with regulatory requirements.
@@ -85,6 +104,8 @@ Open `http://localhost:3000` in your browser. The interactive API reference is a
 
 [GitHub Actions](https://github.com/wasifatin/JurisNova-AI/actions/workflows/test.yml) runs API tests, browser workflows, release checks and a Docker Compose smoke test. The [50-scenario benchmark](docs/development/EVALUATION.md) evaluates deterministic retrieval, citation checks and scoring. Live model accuracy requires separate evaluation.
 
+The synthetic benchmark reports **46/50** for document coverage and **43/50** when comparing the stricter review decisions directly with the original labels. Read the [case breakdown](docs/development/EVALUATION.md) before interpreting either number. No customer accuracy or time saving is implied.
+
 See [test instructions](docs/development/TESTING_AND_QA.md), [known limitations](docs/development/KNOWN_LIMITATIONS.md) and [security controls](SECURITY.md) before assessing deployment readiness.
 
 ## Documentation
@@ -95,6 +116,10 @@ See [test instructions](docs/development/TESTING_AND_QA.md), [known limitations]
 | Architecture | [System overview](ARCHITECTURE.md) · [Agent workflow](docs/technical/AI_AGENTS.md) · [Retrieval and citations](docs/technical/RAG_ARCHITECTURE.md) |
 | Evidence and APIs | [Data lifecycle](docs/technical/DATA_LIFECYCLE.md) · [REST API](docs/technical/API.md) · [Integration plans](docs/technical/INTEGRATION.md) |
 | MCP | [Architecture](docs/mcp/MCP_ARCHITECTURE.md) · [Setup](docs/mcp/MCP_SETUP.md) · [Demo](docs/mcp/MCP_DEMO.md) · [Security](docs/mcp/MCP_SECURITY.md) |
+
+## Pilot proposal
+
+Our proposed first customer is a Bangladesh fintech compliance team preparing an access review. The [pilot protocol](docs/product/PILOT.md) compares manual and assisted reviews on the same evidence and describes how a diaspora reviewer could validate cross-border sources. No paid deployments or measured customer savings are claimed.
 
 ## Team
 

@@ -224,3 +224,9 @@ Returns current benchmark metrics.
 
 ### `POST /evaluations/run-benchmark`
 Executes live 40-scenario benchmark suite and returns freshly measured results.
+
+## Presentation and review
+
+- `GET /api/v1/dashboard/walkthrough` returns two read-only comparisons against the bundled training policy in demo mode. It is unavailable in production.
+- `GET /api/v1/dashboard/stats` reports the configured analysis mode, review counts across the workspace and the latest assessment score. Open findings count pending reviews only.
+- `GET /api/v1/compliance/findings` can return an evidence warning on a historical citation. Unsupported citations require fresh investigation before approval. Existing audit records are preserved.

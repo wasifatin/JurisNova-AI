@@ -171,6 +171,7 @@ class EvidenceResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 class ComplianceFindingResponse(BaseModel):
+    evidence_warning: Optional[str] = None
     id: str
     assessment_id: str
     requirement_id: Optional[str] = None

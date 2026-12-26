@@ -1,5 +1,6 @@
 "use client";
-import { useUiText } from "@/lib/uiText";
+import { useLanguage } from "@/context/LanguageContext";
+import { useUiText, InterfaceLabel } from "@/lib/uiText";
 import type * as C from "@/lib/contracts";
 
 import React, { useEffect, useState } from "react";
@@ -19,6 +20,23 @@ const NODE_COLORS: Record<string, string> = {
 
 export default function KnowledgeGraphPage() {
   const ui = useUiText();
+  const { language } = useLanguage();
+  const translate = (en: string, bn: string) => (language === "bn" ? bn : en);
+  const nodeLabel = (type: string) =>
+    language === "bn"
+      ? ((
+          {
+            Regulation: "বিধিমালা",
+            Obligation: "বাধ্যবাধকতা",
+            Organization: "প্রতিষ্ঠান",
+            Policy: "নীতিমালা",
+            Evidence: "প্রমাণ",
+            Finding: "ফলাফল",
+            Risk: "ঝুঁকি",
+            Remediation: "সংশোধনমূলক ব্যবস্থা",
+          } as Record<string, string>
+        )[type] ?? type)
+      : type;
 
   const [graph, setGraph] = useState<C.Graph | null>(null);
   const [nodeTypeFilter, setNodeTypeFilter] = useState<string>("ALL");
@@ -33,7 +51,9 @@ export default function KnowledgeGraphPage() {
       const params = new URLSearchParams();
       if (nodeTypeFilter !== "ALL") params.set("node_type", nodeTypeFilter);
       if (provFilter !== "ALL") params.set("provenance", provFilter);
-      const data = await apiFetch<C.Graph>(`/knowledge-graph${params.toString() ? `?${params.toString()}` : ""}`);
+      const data = await apiFetch<C.Graph>(
+        `/knowledge-graph${params.toString() ? `?${params.toString()}` : ""}`,
+      );
       setGraph(data);
       setSelectedNode((prev) => data.nodes.find((n) => n.id === prev?.id) ?? data.nodes[0] ?? null);
     } catch (e) {
@@ -86,7 +106,11 @@ export default function KnowledgeGraphPage() {
             className="flex items-center gap-2 px-4 py-2 rounded-xl bg-brand-emerald/20 hover:bg-brand-emerald/30 border border-brand-mint/30 text-brand-mint text-xs font-bold self-start"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${syncing ? "animate-spin" : ""}`} />
-            <span>{syncing ? "Synchronizing..." : "Sync Knowledge Graph"}</span>
+            <span>
+              {syncing
+                ? translate("Synchronizing...", "হালনাগাদ হচ্ছে…")
+                : translate("Sync Knowledge Graph", "জ্ঞানচিত্র হালনাগাদ করুন")}
+            </span>
           </button>
         </div>
 
@@ -104,7 +128,9 @@ export default function KnowledgeGraphPage() {
             <p className="text-[11px] text-emerald-400 font-semibold flex items-center gap-1">
               <ShieldCheck className="w-3.5 h-3.5" /> {ui("Verified Relationships")}
             </p>
-            <p className="text-xl font-bold text-[var(--text-primary)]">{graph?.summary?.verified_edges ?? 0}</p>
+            <p className="text-xl font-bold text-[var(--text-primary)]">
+              {graph?.summary?.verified_edges ?? 0}
+            </p>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-card)] border border-amber-500/30">
             <p className="text-[11px] text-amber-400 font-semibold flex items-center gap-1">
@@ -136,7 +162,7 @@ export default function KnowledgeGraphPage() {
               "Remediation",
             ].map((t) => (
               <option key={t} value={t}>
-                {t}
+                {nodeLabel(t)}
               </option>
             ))}
           </select>
@@ -160,7 +186,9 @@ export default function KnowledgeGraphPage() {
               {graph?.nodes?.length || 0})
             </h2>
             {loading ? (
-              <p className="text-xs text-[var(--text-secondary)]">{ui("Loading Justice Knowledge Graph...")}</p>
+              <p className="text-xs text-[var(--text-secondary)]">
+                {ui("Loading Justice Knowledge Graph...")}
+              </p>
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-[540px] overflow-y-auto pr-1">
                 {(graph?.nodes || []).map((n) => {
@@ -179,7 +207,7 @@ export default function KnowledgeGraphPage() {
                     >
                       <div className="flex items-center justify-between gap-2 mb-1">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${badgeStyle}`}>
-                          {n.node_type}
+                          {nodeLabel(n.node_type)}
                         </span>
                         <span
                           className={`text-[10px] px-2 py-0.5 rounded-full font-semibold ${
@@ -188,10 +216,14 @@ export default function KnowledgeGraphPage() {
                               : "bg-amber-500/15 text-amber-400"
                           }`}
                         >
-                          {n.provenance === "verified" ? "Verified" : "AI-Inferred"}
+                          {n.provenance === "verified"
+                            ? ui("Verified")
+                            : translate("AI-Inferred", "এআই অনুমিত")}
                         </span>
                       </div>
-                      <p className="text-xs font-semibold text-[var(--text-primary)] line-clamp-2">{n.label}</p>
+                      <p className="text-xs font-semibold text-[var(--text-primary)] line-clamp-2">
+                        {n.label}
+                      </p>
                       {n.jurisdiction && (
                         <p className="text-[10px] text-[var(--text-secondary)] mt-1">
                           {ui("Jurisdiction:")} {n.jurisdiction}
@@ -213,10 +245,10 @@ export default function KnowledgeGraphPage() {
                 <div className="p-4 rounded-xl bg-[var(--bg-elevated)] border border-[var(--border-color)] space-y-2">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-mono uppercase text-brand-bright">
-                      {selectedNode.node_type}
+                      {nodeLabel(selectedNode.node_type)}
                     </span>
                     <span className="text-[10px] font-mono text-[var(--text-secondary)]">
-                      {ui("Provenance:")} {selectedNode.provenance}
+                      {ui("Provenance:")} <InterfaceLabel value={selectedNode.provenance} />
                     </span>
                   </div>
                   <h3 className="text-sm font-bold text-[var(--text-primary)]">{selectedNode.label}</h3>
@@ -266,8 +298,8 @@ export default function KnowledgeGraphPage() {
                             </span>
                             <span className="text-[10px] font-semibold">
                               {e.provenance === "verified"
-                                ? "Verified"
-                                : `AI-Inferred (${Math.round((e.confidence ?? 0) * 100)}%)`}
+                                ? ui("Verified")
+                                : `${translate("AI-Inferred", "এআই অনুমিত")} (${Math.round((e.confidence ?? 0) * 100)}%)`}
                             </span>
                           </div>
                           <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-primary)]">

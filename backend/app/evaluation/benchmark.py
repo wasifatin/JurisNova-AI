@@ -283,6 +283,10 @@ class EvaluationBenchmark:
         # 3. Gap Detection via LegalReasoningEngine (Precision, Recall, F1 over gap vs implemented)
         gap_scenarios = [s for s in EVALUATION_SCENARIOS if s["type"] == "gap_detection"]
         gap_exact = 0
+        status_matches = 0
+        policy_misses = []
+        status_misses = []
+        strict_tp = strict_fp = strict_fn = 0
         supported_claims = 0
         claim_count = 0
         tp = fp = fn = 0
@@ -306,8 +310,19 @@ class EvaluationBenchmark:
                 claims.append(res["evidence"]["excerpt"])
             claim_count += len(claims)
             supported_claims += sum(bool(c) and c.casefold() in sc["excerpt"].casefold() for c in claims)
-            pred = res["status"]
+            # Legacy labels call complete written policies "Implemented". Keep
+            # a direct comparison as well as the document-coverage metric.
             exp = sc["expected_status"]
+            actual = res["status"]
+            status_matches += int(actual == exp)
+            if actual != exp:
+                status_misses.append(sc["id"])
+            strict_tp += int(actual != "Implemented" and exp != "Implemented")
+            strict_fp += int(actual != "Implemented" and exp == "Implemented")
+            strict_fn += int(actual == "Implemented" and exp != "Implemented")
+            pred = "Implemented" if res["documented_coverage"] else actual
+            if pred != exp:
+                policy_misses.append(sc["id"])
             if pred == exp:
                 gap_exact += 1
             # Binary gap detection (Gap = Missing or Partially Implemented)
@@ -383,7 +398,11 @@ class EvaluationBenchmark:
             "recall_at_3": recall,
             "hit_rate_at_3": round(retrieval_hits_top3 / query_count, 3),
             "claims_checked": claim_count,
-            "metric_version": 2,
+            "metric_version": 3,
+            "policy_gap_misses": policy_misses,
+            "legacy_status_misses": status_misses,
+            "legacy_status_gap_f1": round(2 * strict_tp / max(1, 2 * strict_tp + strict_fp + strict_fn), 3),
+            "legacy_status_passed": total_passed - gap_exact + status_matches,
             "citation_accuracy": citation_acc,
             "faithfulness_score": faithfulness,
             "gap_detection_precision": round(gap_precision, 3),
@@ -407,7 +426,7 @@ class EvaluationBenchmark:
             "methodology": (
                 "Reproducible 50-scenario non-circular evaluation over a ground-truth corpus with distractors: "
                 "Faithfulness measures literal excerpt and indicator support only. Hybrid retrieval (P@1/P@3, hit rate and recall), True-vs-Fabricated Citation Verification, "
-                "LegalReasoningEngine Gap Detection (Precision/Recall/F1), 5x5 Risk Consistency, and Prompt Injection Defense."
+                "Written policy gap detection (not operational assurance) (Precision/Recall/F1), 5x5 Risk Consistency, and Prompt Injection Defense."
             ),
             "scenario_breakdown": {
                 "retrieval_top1": {"tested": query_count, "passed": retrieval_hits_top1},

@@ -357,3 +357,16 @@ test("library distinguishes missing fingerprints, mismatches and network errors"
   await expect(card).toContainText("যাচাই করা যায়নি");
   await expect(card).not.toContainText("পুনর্গণিত");
 });
+
+test("guided review is read-only and distinguishes unrelated evidence", async ({ page }) => {
+  await page.goto("/walkthrough");
+  await expect(page.getByText("Policy evidence found")).toBeVisible();
+  await expect(page.getByRole("blockquote")).toContainText("AES-256");
+  await page.getByRole("button", { name: /notifying the ICO/ }).click();
+  await expect(page.getByText("Insufficient evidence", { exact: true })).toBeVisible();
+  await expect(page.getByRole("blockquote")).toHaveCount(0);
+  await page.getByRole("button", { name: "Request supporting evidence" }).click();
+  await expect(page.getByText(/Practice only/)).toBeVisible();
+  await page.getByRole("button", { name: /EN.*বাংলা/ }).click();
+  await expect(page.getByText("প্রমাণ অপর্যাপ্ত", { exact: true })).toBeVisible();
+});

@@ -1,3 +1,9 @@
+from collections import Counter
+from functools import lru_cache
+from app.core.config import settings
+from app.services.legal_reasoning import LegalReasoningEngine
+from app.services.document_processor import DocumentProcessor
+from app.services.llm_provider import LLMProviderService
 from datetime import datetime, timezone
 from typing import Dict, Any, List
 from fastapi import APIRouter, Depends
@@ -37,7 +43,7 @@ def get_dashboard_metrics(
 
     # 3. Findings Breakdown
     findings = db.query(ComplianceFinding).filter(ComplianceFinding.organization_id == org.id).all()
-    open_findings = sum(1 for f in findings if f.human_review_status != "Approved")
+    reviews = Counter(f.human_review_status or "Pending" for f in findings)
 
     # 4. Risks Breakdown
     risks = db.query(RiskAssessment).filter(RiskAssessment.organization_id == org.id).all()
@@ -131,7 +137,10 @@ def get_dashboard_metrics(
             "partial": partial_controls,
             "missing": missing_controls
         },
-        "open_compliance_findings": open_findings,
+        "open_compliance_findings": reviews["Pending"],
+        "review_counts": {"total": len(findings), **reviews},
+        "demo_mode": settings.DEMO_MODE,
+        "analysis_runtime": LLMProviderService.get_active_runtime_info(),
         "risks_summary": {
             "critical": critical_risks,
             "high": high_risks,
@@ -148,3 +157,43 @@ def get_dashboard_metrics(
         "recent_audits": audits_data,
         "upcoming_deadlines": upcoming_tasks
     }
+
+
+@lru_cache(maxsize=1)
+def sample_review():
+    # A read-only exercise, independent of tenant uploads, history and model keys.
+    from app.db.demo_integrity import SAMPLES, POLICIES
+    name = POLICIES["doc-data-retention-01"]
+    pages = DocumentProcessor.process_file(str(SAMPLES / name), "pdf")
+    candidates = [
+        {**page, "document_name": name, "document_id": "training",
+         "text_excerpt": " ".join(page["text"].split())}
+        for page in pages
+    ]
+    questions = [
+        ("Storage", "Cryptographic storage of customer PII",
+         "Encrypt customer PII, account numbers and transaction payloads at rest using AES-256 and HSM key management."),
+        ("UK-GDPR-Art33", "72-hour ICO personal data breach notification",
+         "Notify the ICO about a personal data breach within 72 hours."),
+    ]
+    results = []
+    for code, title, description in questions:
+        result = LegalReasoningEngine.evaluate_obligation_alignment(
+            {"req_code": code, "title": title, "description": description},
+            candidates, use_live_llm=False,
+        )
+        evidence = result["evidence"]
+        results.append({
+            "code": code, "status": result["status"],
+            "excerpt": evidence["excerpt"] if evidence["document_id"] else None,
+            "page": evidence["page_number"] if evidence["document_id"] else None,
+        })
+    return {"source": name, "reviews": results}
+
+
+@router.get("/walkthrough")
+def walkthrough(org=Depends(get_current_org)):
+    from fastapi import HTTPException
+    if not settings.DEMO_MODE or settings.production:
+        raise HTTPException(404, "Demo only")
+    return sample_review()
