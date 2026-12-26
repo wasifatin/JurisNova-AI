@@ -14,7 +14,7 @@
 4. **Cross-Jurisdiction Legal Conflicts & Unofficial Translations:**
    Where jurisdictions conflict (e.g., Bangladesh Bank 6-year log retention vs. GDPR Article 17 erasure), JurisNova flags the conflict and defers to qualified human legal counsel. All বাংলা translations of regulatory provisions are currently marked `is_official_translation=False` ("Unofficial translation; original English/statutory text remains authoritative").
 5. **Synthetic Public-Sector Governance Dataset & Pre-Commercial Status:**
-   The Dhaka City Services Authority Governance Twin uses synthetic demonstration data (`1,500` complaints, `20` projects, `15` procurements). All business pricing and market assumptions in `BUSINESS_MODEL.md` are planning assumptions, not realized customers or revenue.
+   The Dhaka City Services Authority Governance Twin uses synthetic demonstration data (`1,500` complaints, `20` projects, `15` procurements). All business pricing and market assumptions in [the business model](../../BUSINESS_MODEL.md) are planning assumptions, not realized customers or revenue.
 6. **Non-Provision of Formal Legal Advice:**
    JurisNova AI provides evidence-first legal information and compliance decision support only. It never issues binding legal determinations, guilt verdicts, or autonomous compliance certifications.
 

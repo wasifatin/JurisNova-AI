@@ -15,6 +15,7 @@ From the frontend folder, run the following commands with the backend Python env
     npm run typecheck
     npm run build
     npm test
+    npm run test:release
 
 The tests use installed Edge on Windows or Playwright Chromium elsewhere. Install the latter with npx playwright install chromium if needed. Set TEST_PYTHON to the backend Python executable when the environment is not activated.
 

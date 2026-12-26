@@ -5,7 +5,7 @@
 
 ## 1. Architectural Overview
 
-JurisNova AI implements a modern, decoupled, multi-tier enterprise architecture engineered for high evidentiary rigor, explainability, and multi-tenant security.
+The Next.js interface and external MCP clients use a FastAPI backend. The investigation workflow retrieves document passages, checks citations and records findings for human review. The [deployment guide](docs/development/DEPLOYMENT.md) describes the runtime topology.
 
 ```
 ┌─────────────────────────────────────────────────────────────────────────┐
@@ -148,3 +148,11 @@ class InvestigationState(TypedDict):
 * **Stateless Authentication:** Passwords hashed with `bcrypt` (salt rounds = 12). JWT tokens signed with `HS256`.
 * **Adversarial Guardrails:** Regex and AST scanners strip instruction overriding attempts before passing text to reasoning agents.
 * **Auditability:** Every consequential event (investigation run, finding approval, remediation assignment, document upload/deletion) generates an immutable `AuditLog` row.
+
+## 6. Justice intelligence and interoperability
+
+The [MCP server](docs/mcp/MCP_ARCHITECTURE.md) exposes tools and resources over Streamable HTTP at `/mcp`. External clients can use the [setup guide](docs/mcp/MCP_SETUP.md) and [self-hosted demo](docs/mcp/MCP_DEMO.md). See [MCP security](docs/mcp/MCP_SECURITY.md) for authentication and tenant boundaries.
+
+The knowledge graph connects obligations, policies, evidence, findings, risks and remediation. It distinguishes verified relationships from AI-inferred connections. Jurisdiction and source authority matter when comparing guidance and binding rules. A translation can help a reviewer navigate a source without replacing its original text.
+
+The [agent workflow](docs/technical/AI_AGENTS.md) distinguishes live inference from deterministic fallback. Reviewers can inspect the retrieved passages and assess whether a claim follows from its evidence. A separate SHA-256 check compares stored bytes with a reference fingerprint. It cannot validate the document's legal authority.

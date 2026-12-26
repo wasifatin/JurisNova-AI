@@ -1,6 +1,10 @@
 # JurisNova AI — Local Development & Deployment Guide
 
-## 1. Local Development
+## 1. Local development
+
+The CI environment uses Python 3.14 and Node.js 22. Start both terminals at the repository root. The commands below create a dedicated demo database and upload folder. Use fictional documents only.
+
+On macOS or Linux, activate the environment with `source .venv/bin/activate`, use `cp -n .env.example .env` for the template and replace PowerShell variable assignments with `export NAME=value`.
 
 ### Backend (FastAPI + Official MCP Server)
 ```powershell
@@ -9,7 +13,12 @@ python -m venv .venv
 .\.venv\Scripts\activate
 pip install -c constraints.txt -r requirements.txt
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-$env:PYTHONPATH="."
+$env:DEMO_MODE="true"
+$env:ENVIRONMENT="development"
+$env:ALLOW_DEMO_AUTH_FALLBACK="true"
+$env:LLM_PROVIDER="local"
+$env:DATABASE_URL="sqlite:///./jurisnova-demo.db"
+$env:UPLOAD_DIR="./uploads/demo"
 python -m uvicorn main:app --host 127.0.0.1 --port 8000
 ```
 - REST API Docs: `http://127.0.0.1:8000/docs`
@@ -27,6 +36,14 @@ npm run dev
 - Justice Knowledge Graph: `http://localhost:3000/knowledge-graph`
 
 ---
+
+### Separate web and API deployments
+
+The public demo runs Next.js on Vercel and FastAPI on Railway. Use the frontend directory as the web root and the backend directory as the API root. For direct requests, set `NEXT_PUBLIC_API_URL` to the public API base including `/api/v1` before building, and allow the web origin in the API CORS settings. For the Next.js proxy, leave that variable unset and set `API_ORIGIN` to the backend origin without the path at build time.
+
+Persist both SQLite and uploads on a mounted volume. Check that both services deploy the intended commit. Confirm that the API schema at `/api/v1/openapi.json` lists `POST /api/v1/documents/{doc_id}/verify` before testing the library. A frontend deployment alone cannot update an older API.
+
+Keep demo and production storage separate. Disabling demo mode does not remove existing demo records.
 
 ## 2. Single-host release
 
